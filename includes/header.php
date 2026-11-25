@@ -294,22 +294,6 @@ $more_active = in_array($aktif_sayfa, array_column($more_pages, 'dosya'));
   <div class="page-content">
     <?= flash_goster() ?>
 <?php
-// ── Sistem duyuruları ──────────────────────────────────────
-// Platform yönetiminden yayınlanır; hedefi tüm siteler ya da tek
-// bir site olabilir. Kapatma yok — süresi/bitiş tarihi duyuruyu
-// yayınlayan tarafından belirlenir.
-foreach (aktif_duyurular((int)($kullanici['site_id'] ?? 0)) as $duyuru):
-    $renk = $duyuru['tip'] === 'bakim' ? '#e74c3c'
-          : ($duyuru['tip'] === 'uyari' ? '#f5a623' : '#6c8cff');
-?>
-    <div class="flash" style="background:<?= $renk ?>1a;border:1px solid <?= $renk ?>55;color:<?= $renk ?>">
-      <strong><?= e($duyuru['baslik']) ?></strong>
-      <div style="color:var(--text);opacity:.85;margin-top:3px;font-weight:400">
-        <?= nl2br(e($duyuru['mesaj'])) ?>
-      </div>
-    </div>
-<?php endforeach; ?>
-<?php
 // ── Platform yönetimi kısayolu ─────────────────────────────
 // Yalnızca platform rolü olan hesaplara görünür.
 if (!kimlige_burunuluyor_mu() && platform_yetkili_mi(platform_rolu((int)$kullanici['id']))): ?>

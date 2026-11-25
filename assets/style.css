@@ -1056,6 +1056,231 @@ body[data-theme="acik"] .yeni-site-modal {
 
 @media print {
   .site-switcher-menu,
-  .yeni-site-modal-overlay { display: none !important; }
+  .yeni-site-modal-overlay,
+  .duyuru-modal-overlay { display: none !important; }
 }
+
+/* ============================================================
+   DUYURU MODALI (TEKİL DUYURU GÖSTERİMİ + BİR DAHA GÖSTERME)
+   ============================================================ */
+.duyuru-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 450;
+  background: rgba(5, 6, 14, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+.duyuru-modal-overlay.open {
+  display: flex;
+  animation: fadeIn .2s ease;
+}
+
+.duyuru-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+  background: var(--ink);
+  border: 1px solid var(--border2);
+  border-top: 4px solid #6c8cff;
+  border-radius: 20px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, .58);
+  overflow: hidden;
+  animation: modalPop .24s cubic-bezier(.22, 1, .36, 1);
+}
+.duyuru-modal.duyuru-tip-bilgi { border-top-color: #6c8cff; }
+.duyuru-modal.duyuru-tip-uyari { border-top-color: #f5a623; }
+.duyuru-modal.duyuru-tip-bakim { border-top-color: #e74c3c; }
+
+.duyuru-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 20px 12px;
+}
+.duyuru-modal-head-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.duyuru-tip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+.duyuru-tip-bilgi .duyuru-tip-badge {
+  background: rgba(108, 140, 255, .15);
+  color: #8da8ff;
+  border: 1px solid rgba(108, 140, 255, .3);
+}
+.duyuru-tip-uyari .duyuru-tip-badge {
+  background: rgba(245, 166, 35, .15);
+  color: #f5a623;
+  border: 1px solid rgba(245, 166, 35, .32);
+}
+.duyuru-tip-bakim .duyuru-tip-badge {
+  background: rgba(231, 76, 60, .15);
+  color: #ff6b5b;
+  border: 1px solid rgba(231, 76, 60, .32);
+}
+
+.duyuru-modal-sayac {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text2);
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid var(--border);
+}
+.duyuru-modal-sayac[hidden] { display: none; }
+
+.duyuru-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .07);
+  color: var(--muted);
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .18s, color .18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.duyuru-modal-close:hover {
+  background: rgba(255, 255, 255, .13);
+  color: var(--text);
+}
+
+.duyuru-modal-title {
+  padding: 0 20px;
+  margin: 0 0 10px;
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.duyuru-modal-body {
+  padding: 0 20px 18px;
+  font-size: 14px;
+  color: var(--text2);
+  white-space: pre-line;
+  line-height: 1.65;
+  max-height: 55vh;
+  overflow-y: auto;
+  word-break: break-word;
+}
+
+.duyuru-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--border);
+  background: rgba(255, 255, 255, .02);
+}
+
+.duyuru-modal-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text2);
+  user-select: none;
+  min-height: 40px;
+  padding: 4px 2px;
+  -webkit-tap-highlight-color: transparent;
+}
+.duyuru-modal-check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Açık Tema */
+body[data-theme="acik"] .duyuru-modal-overlay {
+  background: rgba(15, 23, 42, .45);
+}
+body[data-theme="acik"] .duyuru-modal {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .22);
+}
+body[data-theme="acik"] .duyuru-modal.duyuru-tip-bilgi { border-top-color: #4f6ef7; }
+body[data-theme="acik"] .duyuru-modal.duyuru-tip-uyari { border-top-color: #e69500; }
+body[data-theme="acik"] .duyuru-modal.duyuru-tip-bakim { border-top-color: #dc2626; }
+
+body[data-theme="acik"] .duyuru-tip-bilgi .duyuru-tip-badge {
+  background: #eef2ff;
+  color: #3b5bdb;
+  border-color: #c7d2fe;
+}
+body[data-theme="acik"] .duyuru-tip-uyari .duyuru-tip-badge {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+body[data-theme="acik"] .duyuru-tip-bakim .duyuru-tip-badge {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+body[data-theme="acik"] .duyuru-modal-sayac {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+body[data-theme="acik"] .duyuru-modal-close {
+  background: #f1f5f9;
+  color: #475569;
+}
+body[data-theme="acik"] .duyuru-modal-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+body[data-theme="acik"] .duyuru-modal-title { color: #0f172a; }
+body[data-theme="acik"] .duyuru-modal-body { color: #334155; }
+body[data-theme="acik"] .duyuru-modal-footer {
+  background: #f8fafc;
+  border-top-color: #e2e8f0;
+}
+body[data-theme="acik"] .duyuru-modal-check { color: #334155; }
+
+@media(max-width:767px) {
+  .duyuru-modal-overlay { padding: 14px; }
+  .duyuru-modal { border-radius: 18px; }
+  .duyuru-modal-close { min-width: 44px; min-height: 44px; }
+  .duyuru-modal-check { min-height: 44px; }
+}
+
 

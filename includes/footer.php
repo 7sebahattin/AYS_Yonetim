@@ -177,5 +177,130 @@ document.querySelectorAll('form').forEach(function(f){
   });
 });
 </script>
+
+<?php
+if (isset($kullanici) && is_array($kullanici) && function_exists('gosterilecek_duyurular')):
+    $modal_duyurular = gosterilecek_duyurular((int)$kullanici['id'], (int)($kullanici['site_id'] ?? 0));
+    if (!empty($modal_duyurular)):
+        $duyuru_json = json_encode($modal_duyurular, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        $duyuru_csrf_json = json_encode(csrf_token(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+?>
+<div class="duyuru-modal-overlay open" id="duyuruModal" role="dialog" aria-modal="true" aria-labelledby="duyuruModalBaslik">
+  <div class="duyuru-modal duyuru-tip-bilgi" id="duyuruModalKart">
+    <div class="duyuru-modal-head">
+      <div class="duyuru-modal-head-meta">
+        <span class="duyuru-tip-badge" id="duyuruModalTipBadge"></span>
+        <span class="duyuru-modal-sayac" id="duyuruModalSayac"<?= count($modal_duyurular) <= 1 ? ' hidden' : '' ?>></span>
+      </div>
+      <button type="button" class="duyuru-modal-close" id="duyuruModalCarpiBtn" aria-label="Kapat">&times;</button>
+    </div>
+    <h3 id="duyuruModalBaslik" class="duyuru-modal-title"></h3>
+    <div id="duyuruModalMesaj" class="duyuru-modal-body"></div>
+    <div class="duyuru-modal-footer">
+      <label class="duyuru-modal-check">
+        <input type="checkbox" id="duyuruBirDahaGosterme">
+        <span>Bir daha gösterme</span>
+      </label>
+      <button type="button" class="btn btn-primary" id="duyuruKapatBtn">Kapat</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var duyurular = <?= $duyuru_json ?>;
+  var csrfToken = <?= $duyuru_csrf_json ?>;
+  var overlay = document.getElementById('duyuruModal');
+  if (!overlay || !Array.isArray(duyurular) || duyurular.length === 0) {
+    if (overlay) overlay.remove();
+    return;
+  }
+
+  var kart = document.getElementById('duyuruModalKart');
+  var tipBadge = document.getElementById('duyuruModalTipBadge');
+  var sayac = document.getElementById('duyuruModalSayac');
+  var baslikEl = document.getElementById('duyuruModalBaslik');
+  var mesajEl = document.getElementById('duyuruModalMesaj');
+  var checkbox = document.getElementById('duyuruBirDahaGosterme');
+  var kapatBtn = document.getElementById('duyuruKapatBtn');
+  var carpiBtn = document.getElementById('duyuruModalCarpiBtn');
+
+  var index = 0;
+  var oncekiOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+
+  var tipEtiketleri = {
+    bakim: '🔧 Bakım Duyurusu',
+    uyari: '⚠️ Önemli Uyarı',
+    bilgi: '📢 Duyuru'
+  };
+
+  function goster(i) {
+    var d = duyurular[i];
+    if (!d) return;
+    var tip = (d.tip === 'bakim' || d.tip === 'uyari') ? d.tip : 'bilgi';
+    kart.className = 'duyuru-modal duyuru-tip-' + tip;
+    tipBadge.textContent = tipEtiketleri[tip];
+    if (duyurular.length > 1) {
+      sayac.textContent = (i + 1) + ' / ' + duyurular.length;
+      sayac.hidden = false;
+    } else {
+      sayac.hidden = true;
+    }
+    baslikEl.textContent = d.baslik != null ? String(d.baslik) : '';
+    mesajEl.textContent = d.mesaj != null ? String(d.mesaj) : '';
+    mesajEl.scrollTop = 0;
+    checkbox.checked = false;
+  }
+
+  function kapatVeIlerle() {
+    var current = duyurular[index];
+    if (current && current.id != null) {
+      var checked = checkbox.checked;
+      try {
+        fetch('/duyuru_kapat.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          body: new URLSearchParams({
+            csrf_token: csrfToken || '',
+            duyuru_id: String(current.id),
+            bir_daha_gosterme: checked ? '1' : '0'
+          }).toString()
+        }).catch(function(){});
+      } catch (err) {}
+    }
+
+    index += 1;
+    if (index < duyurular.length) {
+      goster(index);
+    } else {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = oncekiOverflow;
+      overlay.remove();
+    }
+  }
+
+  function onKeyDown(e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      kapatVeIlerle();
+    }
+  }
+
+  kapatBtn.addEventListener('click', kapatVeIlerle);
+  carpiBtn.addEventListener('click', kapatVeIlerle);
+  document.addEventListener('keydown', onKeyDown);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function(){ goster(0); });
+  } else {
+    goster(0);
+  }
+})();
+</script>
+<?php
+    endif;
+endif;
+?>
 </body>
 </html>

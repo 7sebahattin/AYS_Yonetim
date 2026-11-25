@@ -165,6 +165,87 @@ function aktif_duyurular(?int $site_id = null): array
     }
 }
 
+function duyuru_gizleme_tablosunu_hazirla(): void
+{
+    static $hazir = false;
+    if ($hazir) return;
+    $hazir = true;
+
+    try {
+        db()->exec("
+            CREATE TABLE IF NOT EXISTS duyuru_gizlemeleri (
+                kullanici_id INT UNSIGNED NOT NULL,
+                duyuru_id INT UNSIGNED NOT NULL,
+                olusturma DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (kullanici_id, duyuru_id),
+                KEY ix_duyuru_gizle_duyuru (duyuru_id),
+                CONSTRAINT fk_duyuru_gizle_kullanici FOREIGN KEY (kullanici_id)
+                    REFERENCES kullanicilar (id) ON DELETE CASCADE,
+                CONSTRAINT fk_duyuru_gizle_duyuru FOREIGN KEY (duyuru_id)
+                    REFERENCES duyurular (id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci
+        ");
+    } catch (Throwable $e) {
+        error_log('duyuru_gizlemeleri tablosu hazırlanamadı: ' . $e->getMessage());
+    }
+}
+
+function kullanici_gizli_duyuru_idleri(int $kullanici_id): array
+{
+    if ($kullanici_id <= 0 || !platform_semasi_hazir_mi()) return [];
+    duyuru_gizleme_tablosunu_hazirla();
+    try {
+        $st = db()->prepare("SELECT duyuru_id FROM duyuru_gizlemeleri WHERE kullanici_id = ?");
+        $st->execute([$kullanici_id]);
+        return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    } catch (Throwable $e) {
+        return [];
+    }
+}
+
+function duyuru_kalici_gizle(int $kullanici_id, int $duyuru_id): bool
+{
+    if ($kullanici_id <= 0 || $duyuru_id <= 0 || !platform_semasi_hazir_mi()) return false;
+    duyuru_gizleme_tablosunu_hazirla();
+    try {
+        $db = db();
+        $st = $db->prepare("SELECT id FROM duyurular WHERE id = ?");
+        $st->execute([$duyuru_id]);
+        if (!$st->fetchColumn()) {
+            return false;
+        }
+
+        $kontrol = $db->prepare("SELECT 1 FROM duyuru_gizlemeleri WHERE kullanici_id = ? AND duyuru_id = ?");
+        $kontrol->execute([$kullanici_id, $duyuru_id]);
+        if (!$kontrol->fetchColumn()) {
+            $db->prepare("INSERT INTO duyuru_gizlemeleri (kullanici_id, duyuru_id) VALUES (?, ?)")
+                ->execute([$kullanici_id, $duyuru_id]);
+        }
+        return true;
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
+function gosterilecek_duyurular(int $kullanici_id, ?int $site_id = null): array
+{
+    $duyurular = aktif_duyurular($site_id);
+    if (!$duyurular) return [];
+
+    $oturum_gizli = is_array($_SESSION['oturum_gorulen_duyurular'] ?? null)
+        ? $_SESSION['oturum_gorulen_duyurular']
+        : [];
+    $kalici_gizli = array_flip(kullanici_gizli_duyuru_idleri($kullanici_id));
+
+    return array_values(array_filter(
+        $duyurular,
+        static function (array $d) use ($oturum_gizli, $kalici_gizli): bool {
+            $id = (int)($d['id'] ?? 0);
+            return empty($oturum_gizli[$id]) && !isset($kalici_gizli[$id]);
+        }
+    ));
+}
+
 // ─── Düzenlenebilir tanıtım içeriği ─────────────────────────
 // Kayıt yoksa koddaki varsayılana düşülür: tablo boş olsa da tanıtım
 // sayfası eksiksiz görünür, göç uygulanmadan da çalışır.

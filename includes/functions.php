@@ -140,6 +140,7 @@ function oturumu_hatirlama_ile_dene(): bool {
     $_SESSION['toplam_daire']  = (int)$jeton['toplam_daire'];
     $_SESSION['tema']          = $jeton['tema'] ?? 'koyu';
     $_SESSION['son_islem']     = time();
+    unset($_SESSION['oturum_gorulen_duyurular']);
 
     db()->prepare("DELETE FROM hatirlama_jetonlari WHERE id=?")->execute([$jeton['id']]);
     hatirlama_jetonu_baslat((int)$jeton['kullanici_id']);

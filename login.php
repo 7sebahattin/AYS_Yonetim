@@ -53,6 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // içinde yetki doğrulamasıyla); önceki oturumdan kalan seçim
                 // taşınmasın.
                 unset($_SESSION['aktif_site_id']);
+                unset($_SESSION['oturum_gorulen_duyurular']);
 
                 if (!empty($_POST['beni_hatirla'])) {
                     hatirlama_jetonu_baslat((int)$k['id']);
