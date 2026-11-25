@@ -1,6 +1,57 @@
   </div><!-- .page-content -->
 </div><!-- .main-wrap -->
 
+<?php if (function_exists('site_semasi_hazir_mi') && site_semasi_hazir_mi() && !empty($kullanici)): ?>
+<?php
+$modal_geri_sayfa = isset($aktif_sayfa) ? '/' . $aktif_sayfa : '/' . basename($_SERVER['PHP_SELF']);
+?>
+<div class="yeni-site-modal-overlay" id="yeniSiteModal" role="dialog" aria-modal="true" aria-labelledby="yeniSiteModalBaslik" hidden>
+  <div class="yeni-site-modal">
+    <div class="modal-header">
+      <h3 id="yeniSiteModalBaslik">🏢 Yeni Apartman Ekle</h3>
+      <button type="button" class="modal-close" data-close-yeni-site-modal aria-label="Kapat">✕</button>
+    </div>
+    <form method="post" action="/site_olustur.php">
+      <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
+      <input type="hidden" name="geri" value="<?= e($modal_geri_sayfa) ?>">
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label for="yeniSiteAd">Apartman / Site Adı <span class="req">*</span></label>
+          <input type="text" id="yeniSiteAd" name="apartman_adi" class="input buyuk" required maxlength="150" placeholder="Örn: GÜNEŞ APARTMANI">
+        </div>
+        <div class="form-group">
+          <label for="yeniSiteTip">Yapı Tipi</label>
+          <select id="yeniSiteTip" name="tip" class="input">
+            <option value="apartman">Apartman</option>
+            <option value="site">Site</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="yeniSiteDaire">Toplam Daire</label>
+          <input type="number" id="yeniSiteDaire" name="toplam_daire" class="input" min="1" max="200" value="10" required>
+        </div>
+        <div class="form-group full-width">
+          <label for="yeniSiteAidat">Varsayılan Aidat (₺)</label>
+          <input type="number" id="yeniSiteAidat" name="varsayilan_aidat" class="input" step="0.01" min="0" value="500" required>
+        </div>
+        <div class="form-group full-width">
+          <label for="yeniSiteAdres">Adres</label>
+          <input type="text" id="yeniSiteAdres" name="adres" class="input" maxlength="255" placeholder="İsteğe bağlı">
+        </div>
+        <div class="form-group full-width">
+          <label for="yeniSiteTelefon">Telefon</label>
+          <input type="text" id="yeniSiteTelefon" name="telefon" class="input" maxlength="30" placeholder="İsteğe bağlı">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-yeni-site-modal>İptal</button>
+        <button type="submit" class="btn btn-primary" style="flex:1">➕ Apartmanı Oluştur</button>
+      </div>
+    </form>
+  </div>
+</div>
+<?php endif; ?>
+
 <script>
 /* ── Bottom Nav More Panel ─────────────────────────────── */
 function toggleMorePanel(){
@@ -17,6 +68,90 @@ function closeMorePanel(){
   document.getElementById('bnav-overlay').classList.remove('open');
   document.body.style.overflow='';
 }
+
+/* ── Apartman Değiştirici ve Hızlı Apartman Ekle Modalı ──── */
+(function(){
+  var toggles=document.querySelectorAll('[data-site-switcher-toggle]');
+  var modal=document.getElementById('yeniSiteModal');
+
+  function closeAllSwitchers(){
+    toggles.forEach(function(btn){
+      var id=btn.getAttribute('aria-controls');
+      var menu=id ? document.getElementById(id) : null;
+      btn.setAttribute('aria-expanded','false');
+      if(menu) menu.hidden=true;
+    });
+  }
+
+  toggles.forEach(function(btn){
+    btn.addEventListener('click',function(e){
+      e.stopPropagation();
+      var id=btn.getAttribute('aria-controls');
+      var menu=id ? document.getElementById(id) : null;
+      if(!menu) return;
+      var acik=menu.hidden;
+      closeAllSwitchers();
+      if(acik){
+        menu.hidden=false;
+        btn.setAttribute('aria-expanded','true');
+      }
+    });
+  });
+
+  document.querySelectorAll('.site-switcher-menu').forEach(function(menu){
+    menu.addEventListener('click',function(e){
+      e.stopPropagation();
+    });
+  });
+
+  document.addEventListener('click',function(){
+    closeAllSwitchers();
+  });
+
+  function openYeniSiteModal(){
+    closeAllSwitchers();
+    if(!modal) return;
+    modal.hidden=false;
+    document.body.style.overflow='hidden';
+    var adInput=document.getElementById('yeniSiteAd');
+    if(adInput){
+      setTimeout(function(){adInput.focus();},40);
+    }
+  }
+
+  function closeYeniSiteModal(){
+    if(!modal || modal.hidden) return;
+    modal.hidden=true;
+    document.body.style.overflow='';
+  }
+
+  document.querySelectorAll('[data-open-yeni-site-modal]').forEach(function(btn){
+    btn.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      openYeniSiteModal();
+    });
+  });
+
+  document.querySelectorAll('[data-close-yeni-site-modal]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      closeYeniSiteModal();
+    });
+  });
+
+  if(modal){
+    modal.addEventListener('click',function(e){
+      if(e.target===modal) closeYeniSiteModal();
+    });
+  }
+
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){
+      closeAllSwitchers();
+      closeYeniSiteModal();
+    }
+  });
+})();
 
 /* ── Flash: otomatik kapat ─────────────────────────────── */
 document.querySelectorAll('.flash').forEach(function(el){

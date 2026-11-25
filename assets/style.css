@@ -722,3 +722,340 @@ body[data-theme="acik"] .uyari-yasal { background: #fff8e1; border-color: #f0d87
 .belge-karar-link:hover { text-decoration: underline; }
 .belge-alt { margin-top: 2px; }
 .belge-eylem { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+
+/* ============================================================
+   APARTMAN DEĞİŞTİRİCİ & HIZLI APARTMAN EKLE MODALI
+   ============================================================ */
+.sidebar { overflow: visible; }
+.sidebar-header { position: relative; margin-bottom: 18px; }
+
+.brand-switcher-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 9px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s, border-color .18s, box-shadow .18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.brand-switcher-btn:hover,
+.brand-switcher-btn[aria-expanded="true"] {
+  background: rgba(255,255,255,.08);
+  border-color: var(--border2);
+}
+.brand-switcher-btn[aria-expanded="true"] {
+  border-color: rgba(233,69,96,.45);
+  box-shadow: 0 0 0 3px rgba(233,69,96,.12);
+}
+.brand-switcher-text { flex: 1; min-width: 0; }
+.brand-switcher-text .brand-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brand-switcher-text .brand-user {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brand-switcher-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.mobile-brand-wrap { position: relative; min-width: 0; flex: 1; max-width: calc(100% - 172px); }
+.mobile-brand-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 4px;
+  max-width: 100%;
+  border-radius: 11px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-height: 44px;
+  transition: background .18s, border-color .18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.mobile-brand-btn[aria-expanded="true"] {
+  border-color: rgba(233,69,96,.45);
+  background: rgba(233,69,96,.08);
+}
+.mobile-brand-text-wrap { min-width: 0; flex: 1; }
+.mobile-brand-text-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.mobile-brand-btn .mobile-brand-text {
+  max-width: none;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.mobile-brand-btn .mobile-brand-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.site-switcher-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(233,69,96,.18);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.site-switcher-badge-sm {
+  min-width: 17px;
+  height: 17px;
+  font-size: 9.5px;
+  padding: 0 4px;
+}
+.site-switcher-chevron {
+  font-size: 12px;
+  color: var(--muted);
+  transition: transform .18s ease, color .18s ease;
+  flex-shrink: 0;
+  line-height: 1;
+}
+[aria-expanded="true"] .site-switcher-chevron {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+
+.site-switcher-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 248px;
+  max-width: 290px;
+  background: var(--ink);
+  border: 1px solid var(--border2);
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: 0 18px 42px rgba(0,0,0,.55);
+  z-index: 350;
+  animation: modalPop .18s cubic-bezier(.22,1,.36,1);
+}
+.site-switcher-menu[hidden] { display: none !important; }
+
+.site-switcher-menu-mobile {
+  position: fixed;
+  top: calc(64px + var(--safe-top));
+  left: 12px;
+  right: 12px;
+  width: auto;
+  min-width: 0;
+  max-width: 360px;
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  z-index: 350;
+}
+
+.site-switcher-header {
+  padding: 6px 10px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: var(--muted);
+}
+.site-switcher-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.site-switcher-form { margin: 0; }
+.site-switcher-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+  min-height: 38px;
+}
+button.site-switcher-item:hover {
+  background: rgba(255,255,255,.07);
+}
+.site-switcher-item.active {
+  background: rgba(233,69,96,.14);
+  color: var(--accent);
+  font-weight: 700;
+  cursor: default;
+}
+.site-switcher-check {
+  width: 16px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.site-switcher-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.site-switcher-role {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.08);
+  color: var(--text2);
+}
+.site-switcher-item.active .site-switcher-role {
+  background: rgba(233,69,96,.18);
+  color: var(--accent);
+}
+
+.site-switcher-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 7px 4px;
+}
+.site-switcher-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.site-switcher-action {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background .15s, color .15s;
+  min-height: 38px;
+}
+.site-switcher-action:hover {
+  background: rgba(255,255,255,.07);
+  color: var(--text);
+}
+
+/* ── Hızlı "Yeni Apartman Ekle" Modalı ───────────────────── */
+.yeni-site-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.68);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+  overflow-y: auto;
+}
+.yeni-site-modal-overlay[hidden] { display: none !important; }
+.yeni-site-modal {
+  background: var(--ink);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 520px;
+  margin: auto;
+  animation: modalPop .22s cubic-bezier(.22,1,.36,1);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  box-shadow: 0 24px 60px rgba(0,0,0,.5);
+}
+.yeni-site-modal form { padding: 18px 20px; }
+
+/* ── Açık Tema Uyumluluğu ────────────────────────────────── */
+body[data-theme="acik"] .brand-switcher-btn,
+body[data-theme="acik"] .mobile-brand-btn {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+body[data-theme="acik"] .brand-switcher-btn:hover,
+body[data-theme="acik"] .brand-switcher-btn[aria-expanded="true"],
+body[data-theme="acik"] .mobile-brand-btn[aria-expanded="true"] {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+body[data-theme="acik"] .brand-switcher-btn[aria-expanded="true"],
+body[data-theme="acik"] .mobile-brand-btn[aria-expanded="true"] {
+  border-color: rgba(233,69,96,.45);
+}
+body[data-theme="acik"] .site-switcher-menu {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 18px 42px rgba(15,23,42,.15);
+}
+body[data-theme="acik"] button.site-switcher-item:hover,
+body[data-theme="acik"] .site-switcher-action:hover {
+  background: #f1f5f9;
+}
+body[data-theme="acik"] .site-switcher-item.active {
+  background: rgba(233,69,96,.1);
+}
+body[data-theme="acik"] .site-switcher-role {
+  background: #f1f5f9;
+  color: #475569;
+}
+body[data-theme="acik"] .yeni-site-modal {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 24px 60px rgba(15,23,42,.22);
+}
+
+@media(max-width:767px) {
+  .yeni-site-modal-overlay { padding: 14px; }
+  .yeni-site-modal { border-radius: 18px; }
+  .site-switcher-item,
+  .site-switcher-action { min-height: 44px; padding: 10px 12px; }
+}
+
+@media print {
+  .site-switcher-menu,
+  .yeni-site-modal-overlay { display: none !important; }
+}
+

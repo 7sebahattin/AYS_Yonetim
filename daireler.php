@@ -29,8 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $db->prepare("SELECT id FROM daireler WHERE id=? AND site_id=?");
         $stmt->execute([$id, $kullanici['site_id']]);
         if ($stmt->fetch()) {
-            $db->prepare("UPDATE daireler SET sakin_adi=?, telefon=?, eposta=?, aylik_aidat=?, kat=?, notlar=?, blok_id=? WHERE id=?")
-               ->execute([$sakin_adi, $telefon, $eposta, $aylik_aidat, $kat, $notlar, $blok_id, $id]);
+            $db->prepare("UPDATE daireler SET sakin_adi=?, telefon=?, eposta=?, aylik_aidat=?, kat=?, notlar=?, blok_id=? WHERE id=? AND site_id=?")
+               ->execute([$sakin_adi, $telefon, $eposta, $aylik_aidat, $kat, $notlar, $blok_id, $id, $kullanici['site_id']]);
             flash('Daire bilgileri kaydedildi.');
         }
     }

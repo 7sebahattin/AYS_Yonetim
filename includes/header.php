@@ -2,9 +2,61 @@
 // ============================================================
 //  includes/header.php — FINAL FIX
 // ============================================================
-$kullanici    = giris_kontrol();
-$aktif_donem  = $_GET['donem'] ?? date('Y-m');
-$aktif_sayfa  = basename($_SERVER['PHP_SELF']);
+$kullanici      = giris_kontrol();
+$aktif_donem    = $_GET['donem'] ?? date('Y-m');
+$aktif_sayfa    = basename($_SERVER['PHP_SELF']);
+$site_geri_yolu = '/' . $aktif_sayfa;
+$site_destegi   = site_semasi_hazir_mi();
+$siteler_listesi = $site_destegi ? kullanici_siteleri((int)$kullanici['id']) : [];
+
+$site_menu_icerik = function () use ($siteler_listesi, $kullanici, $site_geri_yolu): void {
+  ?>
+  <div class="site-switcher-header">Apartman Değiştir</div>
+  <div class="site-switcher-list">
+    <?php foreach ($siteler_listesi as $s): ?>
+      <?php
+      $aktif_mi = (int)$s['id'] === (int)($kullanici['site_id'] ?? 0);
+      $rol_str  = (string)($s['rol'] ?? 'yonetici');
+      ?>
+      <?php if ($aktif_mi): ?>
+      <div class="site-switcher-item active" role="menuitem" aria-current="true">
+        <span class="site-switcher-check" aria-hidden="true">✓</span>
+        <span class="site-switcher-name"><?= e_buyuk($s['ad']) ?></span>
+        <?php if ($rol_str !== 'yonetici'): ?>
+        <span class="site-switcher-role"><?= e(site_rol_etiketi($rol_str)) ?></span>
+        <?php endif; ?>
+      </div>
+      <?php else: ?>
+      <form method="post" action="/site_sec.php" class="site-switcher-form">
+        <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
+        <input type="hidden" name="site_id" value="<?= (int)$s['id'] ?>">
+        <input type="hidden" name="geri" value="<?= e($site_geri_yolu) ?>">
+        <button type="submit" class="site-switcher-item" role="menuitem">
+          <span class="site-switcher-check" aria-hidden="true"></span>
+          <span class="site-switcher-name"><?= e_buyuk($s['ad']) ?></span>
+          <?php if ($rol_str !== 'yonetici'): ?>
+          <span class="site-switcher-role"><?= e(site_rol_etiketi($rol_str)) ?></span>
+          <?php endif; ?>
+        </button>
+      </form>
+      <?php endif; ?>
+    <?php endforeach; ?>
+  </div>
+  <div class="site-switcher-divider"></div>
+  <div class="site-switcher-actions">
+    <button type="button" class="site-switcher-action" data-open-yeni-site-modal role="menuitem">
+      <span aria-hidden="true">➕</span>
+      <span>Yeni Apartman Ekle</span>
+    </button>
+    <?php if (site_yoneticisi_mi($kullanici)): ?>
+    <a href="/ayarlar.php#yoneticiler" class="site-switcher-action" role="menuitem">
+      <span aria-hidden="true">👥</span>
+      <span>Yöneticileri Yönet</span>
+    </a>
+    <?php endif; ?>
+  </div>
+  <?php
+};
 
 // Alt nav: SIRA BU ŞEKİLDE SABİT
 $menu = [
@@ -75,13 +127,39 @@ $more_active = in_array($aktif_sayfa, array_column($more_pages, 'dosya'));
 
 <!-- ══ DESKTOP SIDEBAR ══════════════════════════════════════ -->
 <aside class="sidebar">
-  <a href="/dashboard.php" class="sidebar-brand" aria-label="Panele git">
-    <div class="brand-icon"><img src="<?= varlik('/assets/icons/icon-192.png') ?>" alt="AYS logosu"></div>
-    <div>
-      <div class="brand-name"><?= e_buyuk($kullanici['apartman_adi']) ?></div>
-      <div class="brand-user"><?= e($kullanici['kullanici_adi']) ?></div>
+  <div class="sidebar-header">
+    <?php if ($site_destegi): ?>
+    <button type="button"
+            class="brand-switcher-btn"
+            aria-expanded="false"
+            aria-haspopup="true"
+            aria-controls="siteSwitcherDesktop"
+            data-site-switcher-toggle="desktop">
+      <div class="brand-icon"><img src="<?= varlik('/assets/icons/icon-192.png') ?>" alt="AYS logosu"></div>
+      <div class="brand-switcher-text">
+        <div class="brand-name"><?= e_buyuk($kullanici['apartman_adi']) ?></div>
+        <div class="brand-user"><?= e($kullanici['kullanici_adi']) ?></div>
+      </div>
+      <div class="brand-switcher-meta">
+        <?php if (count($siteler_listesi) > 1): ?>
+        <span class="site-switcher-badge" title="Yetkili apartman sayısı"><?= count($siteler_listesi) ?></span>
+        <?php endif; ?>
+        <span class="site-switcher-chevron" aria-hidden="true">▾</span>
+      </div>
+    </button>
+    <div class="site-switcher-menu" id="siteSwitcherDesktop" role="menu" hidden>
+      <?php $site_menu_icerik(); ?>
     </div>
-  </a>
+    <?php else: ?>
+    <a href="/dashboard.php" class="sidebar-brand" aria-label="Panele git">
+      <div class="brand-icon"><img src="<?= varlik('/assets/icons/icon-192.png') ?>" alt="AYS logosu"></div>
+      <div>
+        <div class="brand-name"><?= e_buyuk($kullanici['apartman_adi']) ?></div>
+        <div class="brand-user"><?= e($kullanici['kullanici_adi']) ?></div>
+      </div>
+    </a>
+    <?php endif; ?>
+  </div>
   <nav class="sidebar-nav">
     <?php
     // Kenar çubuğunda ana menü + raporlar + (varsa) göç uygulanmış modüller
@@ -117,15 +195,41 @@ $more_active = in_array($aktif_sayfa, array_column($more_pages, 'dosya'));
 
 <!-- ══ MOBİL TOPBAR ════════════════════════════════════════ -->
 <header class="mobile-topbar">
-  <a href="/dashboard.php" class="mobile-topbar-brand" aria-label="Panele git">
-    <div class="mobile-brand-icon"><img src="<?= varlik('/assets/icons/icon-192.png') ?>" alt="AYS logosu"></div>
-    <div>
-      <div class="mobile-brand-text"><?= e_buyuk($kullanici['apartman_adi']) ?></div>
-      <div class="mobile-brand-sub"><?= e($kullanici['kullanici_adi']) ?></div>
+  <div class="mobile-brand-wrap">
+    <?php if ($site_destegi): ?>
+    <button type="button"
+            class="mobile-brand-btn"
+            aria-expanded="false"
+            aria-haspopup="true"
+            aria-controls="siteSwitcherMobile"
+            data-site-switcher-toggle="mobile">
+      <div class="mobile-brand-icon"><img src="<?= varlik('/assets/icons/icon-192.png') ?>" alt="AYS logosu"></div>
+      <div class="mobile-brand-text-wrap">
+        <div class="mobile-brand-text-row">
+          <span class="mobile-brand-text"><?= e_buyuk($kullanici['apartman_adi']) ?></span>
+          <?php if (count($siteler_listesi) > 1): ?>
+          <span class="site-switcher-badge site-switcher-badge-sm"><?= count($siteler_listesi) ?></span>
+          <?php endif; ?>
+          <span class="site-switcher-chevron" aria-hidden="true">▾</span>
+        </div>
+        <div class="mobile-brand-sub"><?= e($kullanici['kullanici_adi']) ?></div>
+      </div>
+    </button>
+    <div class="site-switcher-menu site-switcher-menu-mobile" id="siteSwitcherMobile" role="menu" hidden>
+      <?php $site_menu_icerik(); ?>
     </div>
-  </a>
+    <?php else: ?>
+    <a href="/dashboard.php" class="mobile-topbar-brand" aria-label="Panele git">
+      <div class="mobile-brand-icon"><img src="<?= varlik('/assets/icons/icon-192.png') ?>" alt="AYS logosu"></div>
+      <div>
+        <div class="mobile-brand-text"><?= e_buyuk($kullanici['apartman_adi']) ?></div>
+        <div class="mobile-brand-sub"><?= e($kullanici['kullanici_adi']) ?></div>
+      </div>
+    </a>
+    <?php endif; ?>
+  </div>
   <span class="mobile-page-title"><?= e($sayfa_basligi ?? '') ?></span>
-  <form method="get" style="display:flex; align-items:center; gap:6px;">
+  <form method="get" style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
     <label style="font-size:11px; font-weight:700; color:var(--accent);">Dönem Seç:</label>
     <select name="donem" class="mobile-donem-select donem-highlight" onchange="this.form.submit()">
       <?php foreach (donem_listesi_genisletilmis() as $d): ?>
@@ -176,26 +280,6 @@ $more_active = in_array($aktif_sayfa, array_column($more_pages, 'dosya'));
   <header class="top-bar">
     <h1 class="page-title"><?= e($sayfa_basligi ?? '') ?></h1>
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-      <?php
-      // Site seçici yalnızca birden fazla siteye yetkili kullanıcıya
-      // gösterilir — tek siteli kullanıcı için arayüz hiç değişmez.
-      $kullanici_site_listesi = ($kullanici['site_sayisi'] ?? 1) > 1
-          ? kullanici_siteleri($kullanici['id']) : [];
-      if ($kullanici_site_listesi):
-      ?>
-      <form method="post" action="/site_sec.php" style="display:flex;align-items:center;gap:8px">
-        <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
-        <input type="hidden" name="geri" value="/<?= e($aktif_sayfa) ?>">
-        <label style="font-size:13px;font-weight:700;color:var(--mint)">Site:</label>
-        <select name="site_id" class="input input-sm" style="width:auto;max-width:190px" onchange="this.form.submit()">
-          <?php foreach ($kullanici_site_listesi as $s): ?>
-          <option value="<?= (int)$s['id'] ?>" <?= (int)$s['id'] === (int)$kullanici['site_id'] ? 'selected' : '' ?>>
-            <?= e_buyuk($s['ad']) ?>
-          </option>
-          <?php endforeach; ?>
-        </select>
-      </form>
-      <?php endif; ?>
       <form method="get" style="display:flex;align-items:center;gap:8px">
         <label style="font-size:13px;font-weight:700;color:var(--accent);">Dönem Seç:</label>
         <select name="donem" class="input input-sm donem-highlight" style="width:auto" onchange="this.form.submit()">

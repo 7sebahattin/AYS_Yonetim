@@ -23,15 +23,19 @@ $istenen = (int)($_POST['site_id'] ?? 0);
 // Yetki doğrulaması burada da yapılır (savunma katmanı): kullanıcı
 // yalnızca kendi yetkili olduğu bir siteye geçebilir.
 $st = db()->prepare("
-    SELECT s.id FROM kullanici_site_yetkileri y
+    SELECT s.id, s.ad, s.toplam_daire FROM kullanici_site_yetkileri y
     JOIN siteler s ON s.id = y.site_id
     WHERE y.kullanici_id = ? AND y.site_id = ? AND y.durum = 'aktif' AND s.durum = 'aktif'
 ");
 $st->execute([$kullanici['id'], $istenen]);
 
-if ($st->fetch()) {
-    $_SESSION['aktif_site_id'] = $istenen;
-    denetim_yaz('site_degistirildi', 'site', $istenen);
+$secilen = $st->fetch();
+if ($secilen) {
+    $_SESSION['aktif_site_id'] = (int)$secilen['id'];
+    $_SESSION['apartman_adi']  = $secilen['ad'];
+    $_SESSION['toplam_daire']  = (int)$secilen['toplam_daire'];
+    denetim_yaz('site_degistirildi', 'site', (int)$secilen['id'], [], (int)$kullanici['id'], (int)$secilen['id']);
+    flash(turkce_buyuk((string)$secilen['ad']) . ' apartmanına geçildi.');
 } else {
     denetim_yaz('site_degistirme_reddedildi', 'site', $istenen);
     flash('Bu siteye erişim yetkiniz yok.', 'hata');
@@ -39,7 +43,14 @@ if ($st->fetch()) {
 
 // Geldiği sayfaya dön (açık yönlendirme olmaması için yalnızca
 // site içi göreli yollar kabul edilir).
-$geri = $_POST['geri'] ?? '/dashboard.php';
-if (!preg_match('#^/[a-z0-9_]+\.php#i', $geri)) $geri = '/dashboard.php';
+$geri = (string)($_POST['geri'] ?? '/dashboard.php');
+if (!preg_match('#^/[a-z0-9_]+\.php#i', $geri)) {
+    $geri = '/dashboard.php';
+} else {
+    $yol = parse_url($geri, PHP_URL_PATH) ?: '/dashboard.php';
+    if (in_array($yol, ['/daire_detay.php', '/daire_print.php'], true)) {
+        $geri = '/daireler.php';
+    }
+}
 header('Location: ' . $geri);
 exit;

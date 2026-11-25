@@ -358,6 +358,311 @@ function gecerli_blok_id(int $site_id, mixed $istenen): ?int {
     return $st->fetch() ? $istenen : null;
 }
 
+// ─── Çoklu apartman / rol / yetki yönetimi ──────────────────
+const SITE_ROLLERI = ['yonetici', 'muhasebe', 'denetci'];
+
+function site_yoneticisi_mi(array $kullanici): bool {
+    return ($kullanici['rol'] ?? 'yonetici') === 'yonetici';
+}
+
+function site_rol_etiketi(string $rol): string {
+    return match ($rol) {
+        'yonetici' => 'Yönetici',
+        'muhasebe' => 'Muhasebe',
+        'denetci'  => 'Denetçi',
+        default    => $rol,
+    };
+}
+
+// Bir sitenin tüm yetkili kayıtlarını (aktif + pasif) rol ve kullanıcı adına
+// göre sıralı döndürür.
+function site_yetkilileri(int $site_id): array {
+    if (!site_semasi_hazir_mi()) return [];
+    $eposta_sec = eposta_semasi_hazir_mi() ? 'k.eposta' : 'NULL AS eposta';
+    $st = db()->prepare("
+        SELECT y.id, y.kullanici_id, y.rol, y.durum, y.olusturma,
+               k.kullanici_adi, {$eposta_sec}
+        FROM kullanici_site_yetkileri y
+        JOIN kullanicilar k ON k.id = y.kullanici_id
+        WHERE y.site_id = ?
+        ORDER BY y.durum ASC,
+                 CASE y.rol
+                     WHEN 'yonetici' THEN 1
+                     WHEN 'muhasebe' THEN 2
+                     ELSE 3
+                 END,
+                 k.kullanici_adi ASC
+    ");
+    $st->execute([$site_id]);
+    return $st->fetchAll();
+}
+
+// Giriş yapmış mevcut bir kullanıcı için yeni bir apartman/site oluşturur,
+// 'Ana Blok' ve daireleri tohumlar, kullanıcıyı yönetici olarak atar.
+function yeni_site_olustur(
+    int $kullanici_id,
+    string $ad,
+    string $tip = 'apartman',
+    int $toplam_daire = 1,
+    float $varsayilan_aidat = 500.0,
+    string $adres = '',
+    string $telefon = ''
+): int {
+    if (!site_semasi_hazir_mi()) {
+        throw new RuntimeException('Çoklu apartman şeması henüz uygulanmamış.');
+    }
+
+    $ad_temiz = buyuk($ad);
+    if ($ad_temiz === '') {
+        throw new InvalidArgumentException('Apartman / site adı zorunludur.');
+    }
+    if (!in_array($tip, ['apartman', 'site'], true)) {
+        throw new InvalidArgumentException('Geçersiz yapı tipi.');
+    }
+    if ($toplam_daire < 1 || $toplam_daire > 200) {
+        throw new InvalidArgumentException('Toplam daire sayısı 1 ile 200 arasında olmalıdır.');
+    }
+    if ($varsayilan_aidat < 0) {
+        throw new InvalidArgumentException('Varsayılan aidat tutarı 0 veya daha büyük olmalıdır.');
+    }
+
+    $adres_temiz   = buyuk($adres);
+    $telefon_temiz = trim($telefon);
+    $adres_db      = $adres_temiz !== '' ? $adres_temiz : null;
+    $telefon_db    = $telefon_temiz !== '' ? $telefon_temiz : null;
+
+    $pdo = db();
+    $islem_baslatildi = !$pdo->inTransaction();
+    if ($islem_baslatildi) {
+        $pdo->beginTransaction();
+    }
+
+    try {
+        $pdo->prepare("INSERT INTO siteler (ad, tip, adres, telefon, toplam_daire) VALUES (?, ?, ?, ?, ?)")
+            ->execute([$ad_temiz, $tip, $adres_db, $telefon_db, $toplam_daire]);
+        $site_id = (int)$pdo->lastInsertId();
+
+        $pdo->prepare("INSERT INTO kullanici_site_yetkileri (kullanici_id, site_id, rol, durum) VALUES (?, ?, 'yonetici', 'aktif')")
+            ->execute([$kullanici_id, $site_id]);
+
+        $pdo->prepare("INSERT INTO bloklar (site_id, ad, sira) VALUES (?, 'Ana Blok', 1)")
+            ->execute([$site_id]);
+        $blok_id = (int)$pdo->lastInsertId();
+
+        $ins = $pdo->prepare("INSERT INTO daireler (site_id, blok_id, daire_no, aylik_aidat) VALUES (?, ?, ?, ?)");
+        for ($i = 1; $i <= $toplam_daire; $i++) {
+            $ins->execute([$site_id, $blok_id, $i, $varsayilan_aidat]);
+        }
+
+        if ($islem_baslatildi && $pdo->inTransaction()) {
+            $pdo->commit();
+        }
+    } catch (Throwable $ex) {
+        if ($islem_baslatildi && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $ex;
+    }
+
+    if (function_exists('denetim_yaz')) {
+        denetim_yaz(
+            'site_olusturuldu',
+            'site',
+            $site_id,
+            ['ad' => $ad_temiz, 'tip' => $tip, 'toplam_daire' => $toplam_daire],
+            $kullanici_id,
+            $site_id
+        );
+    }
+
+    return $site_id;
+}
+
+// Var olan bir kullanıcı hesabını (kullanıcı adı veya e-posta ile) siteye atar.
+function site_yetkili_ata(int $site_id, int $islem_yapan_id, string $hedef_tanim, string $rol = 'yonetici'): array {
+    if (!site_semasi_hazir_mi()) {
+        return ['ok' => false, 'mesaj' => 'Çoklu apartman şeması henüz uygulanmamış.'];
+    }
+    if (!in_array($rol, SITE_ROLLERI, true)) {
+        return ['ok' => false, 'mesaj' => 'Geçersiz yetki rolü.'];
+    }
+
+    $hedef_tanim = trim($hedef_tanim);
+    if ($hedef_tanim === '') {
+        return ['ok' => false, 'mesaj' => 'Kullanıcı adı veya e-posta adresi zorunludur.'];
+    }
+
+    $db = db();
+    if (eposta_semasi_hazir_mi() && str_contains($hedef_tanim, '@')) {
+        $st = $db->prepare("SELECT id, kullanici_adi FROM kullanicilar WHERE LOWER(eposta) = LOWER(?) LIMIT 1");
+        $st->execute([$hedef_tanim]);
+    } else {
+        $st = $db->prepare("SELECT id, kullanici_adi FROM kullanicilar WHERE kullanici_adi = ? LIMIT 1");
+        $st->execute([$hedef_tanim]);
+    }
+    $hedef = $st->fetch();
+
+    if (!$hedef) {
+        return ['ok' => false, 'mesaj' => 'Bu kullanıcı adı veya e-posta ile kayıtlı hesap bulunamadı.'];
+    }
+
+    $hedef_id = (int)$hedef['id'];
+    $mevcut_st = $db->prepare("SELECT id, rol, durum FROM kullanici_site_yetkileri WHERE kullanici_id = ? AND site_id = ? LIMIT 1");
+    $mevcut_st->execute([$hedef_id, $site_id]);
+    $mevcut = $mevcut_st->fetch();
+
+    if ($mevcut) {
+        if ($mevcut['durum'] === 'aktif') {
+            return ['ok' => false, 'mesaj' => 'Bu kullanıcı zaten bu apartmanda yetkili.'];
+        }
+        $db->prepare("UPDATE kullanici_site_yetkileri SET rol = ?, durum = 'aktif' WHERE id = ?")
+            ->execute([$rol, (int)$mevcut['id']]);
+    } else {
+        $db->prepare("INSERT INTO kullanici_site_yetkileri (kullanici_id, site_id, rol, durum) VALUES (?, ?, ?, 'aktif')")
+            ->execute([$hedef_id, $site_id, $rol]);
+    }
+
+    if (function_exists('denetim_yaz')) {
+        denetim_yaz(
+            'site_yetkili_eklendi',
+            'site',
+            $site_id,
+            ['hedef_kullanici_id' => $hedef_id, 'hedef_kullanici_adi' => $hedef['kullanici_adi'], 'rol' => $rol],
+            $islem_yapan_id,
+            $site_id
+        );
+    }
+
+    return [
+        'ok'    => true,
+        'mesaj' => $hedef['kullanici_adi'] . ' hesabına ' . site_rol_etiketi($rol) . ' yetkisi verildi.',
+    ];
+}
+
+// Aktif bir site yetkilisinin rolünü günceller (son yönetici korumalı).
+function site_yetkili_rol_guncelle(int $site_id, int $islem_yapan_id, int $hedef_kullanici_id, string $yeni_rol): array {
+    if (!site_semasi_hazir_mi()) {
+        return ['ok' => false, 'mesaj' => 'Çoklu apartman şeması henüz uygulanmamış.'];
+    }
+    if (!in_array($yeni_rol, SITE_ROLLERI, true)) {
+        return ['ok' => false, 'mesaj' => 'Geçersiz yetki rolü.'];
+    }
+
+    $db = db();
+    $st = $db->prepare("
+        SELECT y.id, y.rol, k.kullanici_adi
+        FROM kullanici_site_yetkileri y
+        JOIN kullanicilar k ON k.id = y.kullanici_id
+        WHERE y.site_id = ? AND y.kullanici_id = ? AND y.durum = 'aktif'
+        LIMIT 1
+    ");
+    $st->execute([$site_id, $hedef_kullanici_id]);
+    $mevcut = $st->fetch();
+
+    if (!$mevcut) {
+        return ['ok' => false, 'mesaj' => 'Aktif yetki kaydı bulunamadı.'];
+    }
+
+    if ($mevcut['rol'] === $yeni_rol) {
+        return ['ok' => true, 'mesaj' => $mevcut['kullanici_adi'] . ' zaten ' . site_rol_etiketi($yeni_rol) . ' rolünde.'];
+    }
+
+    if ($mevcut['rol'] === 'yonetici' && $yeni_rol !== 'yonetici') {
+        $sayim = $db->prepare("
+            SELECT COUNT(*) FROM kullanici_site_yetkileri
+            WHERE site_id = ? AND rol = 'yonetici' AND durum = 'aktif'
+        ");
+        $sayim->execute([$site_id]);
+        if ((int)$sayim->fetchColumn() <= 1) {
+            return ['ok' => false, 'mesaj' => 'Apartmanın son yöneticisinin yetkisi düşürülemez.'];
+        }
+    }
+
+    $db->prepare("UPDATE kullanici_site_yetkileri SET rol = ? WHERE id = ? AND site_id = ?")
+        ->execute([$yeni_rol, (int)$mevcut['id'], $site_id]);
+
+    if (function_exists('denetim_yaz')) {
+        denetim_yaz(
+            'site_yetkili_guncellendi',
+            'site',
+            $site_id,
+            [
+                'hedef_kullanici_id'  => $hedef_kullanici_id,
+                'hedef_kullanici_adi' => $mevcut['kullanici_adi'],
+                'eski_rol'            => $mevcut['rol'],
+                'yeni_rol'            => $yeni_rol,
+            ],
+            $islem_yapan_id,
+            $site_id
+        );
+    }
+
+    return [
+        'ok'    => true,
+        'mesaj' => $mevcut['kullanici_adi'] . ' rolü ' . site_rol_etiketi($yeni_rol) . ' olarak güncellendi.',
+    ];
+}
+
+// Aktif bir site yetkilisinin erişimini pasife çeker (son yönetici ve tek-site korumalı).
+function site_yetkili_kaldir(int $site_id, int $islem_yapan_id, int $hedef_kullanici_id): array {
+    if (!site_semasi_hazir_mi()) {
+        return ['ok' => false, 'mesaj' => 'Çoklu apartman şeması henüz uygulanmamış.'];
+    }
+
+    $db = db();
+    $st = $db->prepare("
+        SELECT y.id, y.rol, k.kullanici_adi
+        FROM kullanici_site_yetkileri y
+        JOIN kullanicilar k ON k.id = y.kullanici_id
+        WHERE y.site_id = ? AND y.kullanici_id = ? AND y.durum = 'aktif'
+        LIMIT 1
+    ");
+    $st->execute([$site_id, $hedef_kullanici_id]);
+    $mevcut = $st->fetch();
+
+    if (!$mevcut) {
+        return ['ok' => false, 'mesaj' => 'Aktif yetki kaydı bulunamadı.'];
+    }
+
+    if ($mevcut['rol'] === 'yonetici') {
+        $sayim = $db->prepare("
+            SELECT COUNT(*) FROM kullanici_site_yetkileri
+            WHERE site_id = ? AND rol = 'yonetici' AND durum = 'aktif'
+        ");
+        $sayim->execute([$site_id]);
+        if ((int)$sayim->fetchColumn() <= 1) {
+            return ['ok' => false, 'mesaj' => 'Apartmanın son yöneticisi kaldırılamaz. Önce başka bir yönetici atayın.'];
+        }
+    }
+
+    if ($hedef_kullanici_id === $islem_yapan_id && count(kullanici_siteleri($islem_yapan_id)) <= 1) {
+        return ['ok' => false, 'mesaj' => 'Erişiminiz olan tek apartmandan kendi yetkinizi kaldıramazsınız.'];
+    }
+
+    $db->prepare("UPDATE kullanici_site_yetkileri SET durum = 'pasif' WHERE id = ? AND site_id = ?")
+        ->execute([(int)$mevcut['id'], $site_id]);
+
+    if (function_exists('denetim_yaz')) {
+        denetim_yaz(
+            'site_yetkili_kaldirildi',
+            'site',
+            $site_id,
+            [
+                'hedef_kullanici_id'  => $hedef_kullanici_id,
+                'hedef_kullanici_adi' => $mevcut['kullanici_adi'],
+                'eski_rol'            => $mevcut['rol'],
+            ],
+            $islem_yapan_id,
+            $site_id
+        );
+    }
+
+    return [
+        'ok'    => true,
+        'mesaj' => $mevcut['kullanici_adi'] . ' kullanıcısının bu apartmandaki erişimi kaldırıldı.',
+    ];
+}
+
 // ─── Para Formatı ────────────────────────────────────────────
 function para(float $tutar): string {
     return '₺' . number_format($tutar, 2, ',', '.');
