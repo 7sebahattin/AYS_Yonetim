@@ -16,7 +16,7 @@ if (!empty($_SESSION['kullanici_id'])) {
 
 // Canonical/Open Graph için mutlak adres. Alan adı değişirse burayı güncelleyin;
 // HTTP_HOST kullanılmıyor çünkü host header'ı istemci tarafından değiştirilebilir.
-$site_url    = 'https://ays.derspros.com.tr';
+$site_url    = 'https://ays.scai.tr';
 $site_adi    = 'AYS — Apartman Yönetim Sistemi';
 
 // SEO künyesi ve hero metni artık yönetim panelinden düzenlenebiliyor.

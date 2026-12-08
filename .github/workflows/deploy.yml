@@ -15,8 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     env:
       FTP_HOST: ftp.derspros.com.tr
-      # Giriş sonrası ev dizinine (/home/derspros) göreli hedef klasör
-      REMOTE_DIR: ays.derspros.com.tr
+      # Giriş sonrası ev dizinine (/home/derspros) göreli hedef klasör.
+      # FTP_HOST hesabın FTP sunucusudur (alan adından bağımsız bir adres
+      # olarak kalır); siteyi ays.scai.tr'ye taşıdık, belge kökü bu klasör.
+      REMOTE_DIR: ays.scai.tr
+      # Taşıma öncesi belge kökü (yalnızca config.php'yi bir kez kopyalamak için)
+      ESKI_REMOTE_DIR: ays.derspros.com.tr
     steps:
       - name: Kodu çek
         uses: actions/checkout@v4
@@ -54,6 +58,43 @@ jobs:
           set cmd:fail-exit true
           debug 3
           pwd
-          mirror --reverse --verbose --no-perms --exclude '^\.git' --exclude-glob 'config.php' --exclude-glob 'README.md' ./ ays.derspros.com.tr/
+          mirror --reverse --verbose --no-perms --exclude '^\.git' --exclude-glob 'config.php' --exclude-glob 'README.md' ./ ays.scai.tr/
           bye
           LFTP
+
+      # config.php bilerek deploy dışı (veritabanı şifresi sunucuda durur).
+      # Yeni belge kökünde henüz yoksa eski klasördeki dosya kopyalanır ve
+      # yalnızca site adresi yenisiyle değiştirilir; veritabanı ayarları aynen
+      # kalır. Dosya zaten varsa hiçbir şey yapılmaz, bu yüzden sonraki
+      # deploy'larda zararsızdır. İçerik log'a yazılmaz.
+      - name: config.php yoksa eski alan adı klasöründen taşı
+        env:
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          lftp_calistir() {
+            lftp -u "$FTP_USERNAME,$FTP_PASSWORD" "ftp://$FTP_HOST:21" -e "
+              set ftp:ssl-force true; set ftp:ssl-protect-data true;
+              set ssl:verify-certificate no; set ftp:passive-mode true;
+              set ftp:prefer-epsv false; set net:timeout 30;
+              set net:max-retries 5; set net:reconnect-interval-base 8;
+              set net:reconnect-interval-multiplier 1.5;
+              $1; bye"
+          }
+
+          if lftp_calistir "cls -1 $REMOTE_DIR/config.php" 2>/dev/null | grep -q 'config.php'; then
+            echo "Hedefte config.php zaten var; dokunulmadı."
+            exit 0
+          fi
+
+          echo "Hedefte config.php yok; $ESKI_REMOTE_DIR/config.php kopyalanıyor."
+          gecici="$(mktemp -d)"
+          trap 'rm -rf "$gecici"' EXIT
+          lftp_calistir "get $ESKI_REMOTE_DIR/config.php -o $gecici/config.php"
+          test -s "$gecici/config.php"
+          sed -i 's#https://ays\.derspros\.com\.tr#https://ays.scai.tr#g' "$gecici/config.php"
+          grep -q "SITE_ADRESI', 'https://ays.scai.tr'" "$gecici/config.php" \
+            || { echo "SITE_ADRESI satırı beklenen biçimde değil; config.php elle düzenlenmeli."; exit 1; }
+          lftp_calistir "put $gecici/config.php -o $REMOTE_DIR/config.php"
+          echo "config.php yeni belge köküne taşındı (SITE_ADRESI güncellendi)."

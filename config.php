@@ -17,7 +17,7 @@ define('SESSION_SURE', 300);          // 5 dakika hareketsizlikte oturum sonlan�
 
 // ─── Site adresi ────────────────────────────────────────────
 // E-postalardaki bağlantılar bununla kurulur.
-define('SITE_ADRESI', 'https://ays.derspros.com.tr');
+define('SITE_ADRESI', 'https://ays.scai.tr');
 
 // ─── E-posta (SMTP) ─────────────────────────────────────────
 // Şifre sıfırlama e-postaları buradan gönderilir. Boş bırakılırsa
