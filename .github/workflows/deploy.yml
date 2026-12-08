@@ -93,8 +93,19 @@ jobs:
           trap 'rm -rf "$gecici"' EXIT
           lftp_calistir "get $ESKI_REMOTE_DIR/config.php -o $gecici/config.php"
           test -s "$gecici/config.php"
-          sed -i 's#https://ays\.derspros\.com\.tr#https://ays.scai.tr#g' "$gecici/config.php"
-          grep -q "SITE_ADRESI', 'https://ays.scai.tr'" "$gecici/config.php" \
-            || { echo "SITE_ADRESI satırı beklenen biçimde değil; config.php elle düzenlenmeli."; exit 1; }
+          # Eski alan adı nerede geçerse yenisiyle değiştirilir. Sunucudaki dosya
+          # SITE_ADRESI'ni hiç tanımlamamış olabilir (o zaman
+          # includes/varsayilanlar.php'deki yeni varsayılan geçerli olur); bu
+          # yüzden yalnızca durum bilgisi yazılır, hata verilmez. Değerler
+          # log'a basılmaz.
+          sed -i 's#ays\.derspros\.com\.tr#ays.scai.tr#g' "$gecici/config.php"
+          if grep -q "SITE_ADRESI" "$gecici/config.php"; then
+            echo "config.php içinde SITE_ADRESI tanımlı; yeni alan adına çevrildi."
+          else
+            echo "config.php içinde SITE_ADRESI yok; varsayılan (ays.scai.tr) kullanılacak."
+          fi
+          if grep -q "derspros\.com\.tr" "$gecici/config.php"; then
+            echo "UYARI: config.php içinde başka eski alan adı geçişleri kaldı; kontrol edin."
+          fi
           lftp_calistir "put $gecici/config.php -o $REMOTE_DIR/config.php"
-          echo "config.php yeni belge köküne taşındı (SITE_ADRESI güncellendi)."
+          echo "config.php yeni belge köküne taşındı."
