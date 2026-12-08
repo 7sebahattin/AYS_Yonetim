@@ -4,14 +4,15 @@
    göründüğünde "hangi ekrandayım?" sorusu ortadan kalkar, kullanıcı
    verisiyle platform verisini karıştırma riski azalır.
    ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap');
 
 :root {
   --y-arka:      #0e0e18;
   --y-yuzey:     #16162a;
   --y-yuzey-2:   #1d1d33;
   --y-cizgi:     #2a2a44;
-  --y-metin:     #e9e9f4;
-  --y-soluk:     #9494ae;
+  --y-metin:     #f5f5fb;
+  --y-soluk:     #b9b9d2;
   --y-vurgu:     #6c8cff;
   --y-basari:    #2ecc71;
   --y-uyari:     #f5a623;
@@ -26,7 +27,7 @@ body {
   margin: 0;
   background: var(--y-arka);
   color: var(--y-metin);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: 'DM Sans', -apple-system, 'Helvetica Neue', sans-serif;
   font-size: 14px;
   line-height: 1.55;
 }
@@ -306,7 +307,7 @@ button.y-mini, .y-mini-baglanti {
   flex-wrap: wrap; padding: 9px 16px;
   background: repeating-linear-gradient(45deg, #a06cff, #a06cff 12px, #8b5ae0 12px, #8b5ae0 24px);
   color: #fff; font-size: 12.5px; font-weight: 600;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: inherit;
 }
 .ays-burunme-bandi a {
   color: #fff; background: rgba(0,0,0,.28); padding: 4px 11px;

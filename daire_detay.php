@@ -119,10 +119,10 @@ include 'includes/header.php';
         ← Dairelere Dön
     </a>
     <div>
-        <h2 style="font-family:'Playfair Display',serif;font-size:22px;color:var(--text)">
+        <h2 style="font-family:inherit;font-size:22px;color:var(--text)">
             Daire #<?= e($daire['daire_no']) ?>
             <?php if ($daire['sakin_adi']): ?>
-            <span style="color:var(--muted);font-size:16px;font-family:'DM Sans',sans-serif;font-weight:400"> — <?= e_buyuk($daire['sakin_adi']) ?></span>
+            <span style="color:var(--muted);font-size:16px;font-family:inherit;font-weight:400"> — <?= e_buyuk($daire['sakin_adi']) ?></span>
             <?php endif; ?>
         </h2>
         <?php if ($daire['telefon']): ?>

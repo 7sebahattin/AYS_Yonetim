@@ -31,7 +31,7 @@ $oturum_acik = !empty($_SESSION['kullanici_id']);
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="<?= varlik('/assets/icons/favicon-32.png') ?>" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= varlik('/assets/style.css') ?>">
 </head>
 <body class="auth-body">

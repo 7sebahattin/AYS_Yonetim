@@ -101,7 +101,7 @@ $more_active = in_array($aktif_sayfa, array_column($more_pages, 'dosya'));
   <link rel="icon" href="<?= varlik('/assets/icons/favicon-32.png') ?>" sizes="32x32">
   <link rel="apple-touch-icon" href="<?= varlik('/assets/icons/apple-touch-icon.png') ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= varlik('/assets/style.css') ?>">
   <?php if (kimlige_burunuluyor_mu()): ?>
   <link rel="stylesheet" href="<?= varlik('/assets/yonetim.css') ?>">

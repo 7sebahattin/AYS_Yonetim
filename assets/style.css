@@ -2,7 +2,7 @@
    ApartYönet — Mobile-First CSS v5
    Curved Bottom Nav · Native App · Touch Optimized
    ============================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap');
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;scroll-behavior:smooth}
@@ -11,7 +11,7 @@ html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;scrol
   --card-bg:rgba(255,255,255,.045);--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);
   --accent:#e94560;--accent2:#c73652;--glow:rgba(233,69,96,.4);
   --gold:#f5a623;--mint:#0f9b8e;--success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;
-  --text:#e8e8f0;--text2:#b0b0c8;--muted:#7a7a9a;
+  --text:#f5f5fb;--text2:#d6d6e8;--muted:#b4b4cc;
   --sidebar-w:230px;--topbar-h:60px;
   --bnav-h:64px;--bnav-bg:#12121e;
   --radius:14px;--rsm:9px;
@@ -43,7 +43,7 @@ body.auth-body{display:flex;align-items:center;justify-content:center;padding:ca
 .auth-card{background:rgba(255,255,255,.055);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.11);border-radius:22px;padding:36px 28px;width:100%;max-width:400px;position:relative;z-index:1;animation:fadeUp .45s cubic-bezier(.22,1,.36,1);box-shadow:0 32px 64px rgba(0,0,0,.45)}
 .auth-header{text-align:center;margin-bottom:26px}
 .auth-logo{width:72px;height:72px;margin:0 auto 12px;border-radius:18px;overflow:hidden;box-shadow:0 8px 22px var(--glow)}
-.auth-title{font-family:'Playfair Display',serif;font-size:28px;font-weight:900;background:linear-gradient(135deg,#e8e8f0,#e94560);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.auth-title{font-size:28px;font-weight:900;background:linear-gradient(135deg,#ffffff,#e94560);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
 .auth-subtitle{color:var(--muted);font-size:13px;margin-top:5px}
 .tab-bar{display:flex;border-bottom:1px solid var(--border);margin-bottom:22px}
 .tab-btn{flex:1;padding:10px 8px;text-align:center;color:var(--muted);font-size:14px;font-weight:500;border-bottom:2px solid transparent;transition:all .2s;cursor:pointer}
@@ -70,7 +70,7 @@ body.auth-body{display:flex;align-items:center;justify-content:center;padding:ca
 .nav-logout:hover{color:var(--danger)!important}
 .main-wrap{margin-left:var(--sidebar-w);min-height:100dvh;display:flex;flex-direction:column}
 .top-bar{position:sticky;top:0;z-index:50;background:rgba(13,13,26,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;min-height:var(--topbar-h)}
-.page-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--text)}
+.page-title{font-size:22px;font-weight:700;color:var(--text)}
 .page-content{padding:24px 28px;flex:1}
 
 /* ══ MOBILE TOPBAR ═════════════════════════════════════════ */
@@ -80,7 +80,7 @@ body.auth-body{display:flex;align-items:center;justify-content:center;padding:ca
 .brand-icon img,.mobile-brand-icon img,.auth-logo img{width:100%;height:100%;object-fit:contain;display:block}
 .mobile-brand-text{font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
 .mobile-brand-sub{font-size:10px;color:var(--muted);margin-top:1px}
-.mobile-page-title{font-family:'Playfair Display',serif;font-size:13px;font-weight:700;color:var(--muted);position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+.mobile-page-title{font-size:13px;font-weight:700;color:var(--muted);position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
 .mobile-donem-select{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:11px;font-weight:600;padding:7px 8px;max-width:110px;outline:none;-webkit-appearance:none;flex-shrink:0}
 
 /* ══ BOTTOM NAV — 5 EQUAL BUTTONS, ACTIVE ELEVATES ══════════ */
@@ -114,7 +114,7 @@ body.auth-body{display:flex;align-items:center;justify-content:center;padding:ca
   flex:1;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:4px;
-  color:rgba(255,255,255,.32);
+  color:rgba(255,255,255,.62);
   font-size:10px;font-weight:700;letter-spacing:.25px;
   border:none;background:transparent;
   cursor:pointer;
@@ -297,7 +297,7 @@ textarea.input{resize:vertical;min-height:80px}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:999;padding:20px;overflow-y:auto}
 .modal{background:#1a1a2e;border:1px solid rgba(255,255,255,.12);border-radius:20px;width:100%;max-width:600px;margin:auto;animation:modalPop .25s cubic-bezier(.22,1,.36,1);max-height:calc(100dvh - 40px);overflow-y:auto}
 .modal-header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border)}
-.modal-header h3{font-family:'Playfair Display',serif;font-size:17px;color:var(--text)}
+.modal-header h3{font-size:17px;color:var(--text)}
 .modal-close{font-size:20px;color:var(--muted);cursor:pointer;background:rgba(255,255,255,.07);border:none;border-radius:8px;padding:5px 11px;transition:all .2s;line-height:1}
 .modal form{padding:18px 20px}
 .modal-footer{display:flex;gap:10px;margin-top:18px}
@@ -464,9 +464,9 @@ body[data-theme="acik"] {
   --card-bg: #ffffff;
   --border: rgba(0,0,0,.08);
   --border2: rgba(0,0,0,.15);
-  --text: #1a1a2e;
-  --text2: #4a5568;
-  --muted: #64748b;
+  --text: #0f172a;
+  --text2: #334155;
+  --muted: #475569;
   --bnav-bg: #ffffff;
 }
 
@@ -486,7 +486,7 @@ body[data-theme="acik"] .btn-ghost:hover { background: #e2e8f0; }
 body[data-theme="acik"] .modal { background: #ffffff; }
 body[data-theme="acik"] .kirpici-kutu { background: #ffffff; border-color: #e2e8f0; }
 body[data-theme="acik"] .kirpici-baslik { color: #0f172a; }
-body[data-theme="acik"] .bnav-item { color: #94a3b8; }
+body[data-theme="acik"] .bnav-item { color: #64748b; }
 body[data-theme="acik"] .bnav-item.active { color: #1e293b; }
 body[data-theme="acik"] .bnav-icon-wrap.active { box-shadow: 0 4px 12px var(--glow), 0 0 0 3px #fff, 0 0 0 5px rgba(233,69,96,.15); }
 body[data-theme="acik"] .bnav-more-panel { background: rgba(255,255,255,.98); box-shadow: 0 -8px 40px rgba(0,0,0,.15); }
@@ -1176,7 +1176,7 @@ body[data-theme="acik"] .yeni-site-modal {
 .duyuru-modal-title {
   padding: 0 20px;
   margin: 0 0 10px;
-  font-family: 'Playfair Display', serif;
+  
   font-size: 20px;
   font-weight: 700;
   line-height: 1.3;
