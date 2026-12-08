@@ -55,7 +55,7 @@
 }
 .lp-brand-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .lp-brand-text {
-  font-family: 'Playfair Display', serif; font-size: 21px; font-weight: 900;
+  font-size: 21px; font-weight: 900;
   letter-spacing: .5px; color: var(--text);
 }
 .lp-nav-links { display: none; gap: 26px; margin-left: auto; }
@@ -78,7 +78,7 @@
   color: var(--accent); font-size: 12.5px; font-weight: 600; margin-bottom: 20px;
 }
 .lp-hero-title {
-  font-family: 'Playfair Display', serif; font-weight: 900;
+  font-weight: 900;
   font-size: clamp(32px, 8vw, 60px); line-height: 1.1; color: var(--text);
   margin-bottom: 18px;
 }
@@ -107,7 +107,7 @@
   font-size: 11.5px; font-weight: 700; color: var(--accent); margin-bottom: 10px;
 }
 .lp-section-title {
-  font-family: 'Playfair Display', serif; font-weight: 700;
+  font-weight: 700;
   font-size: clamp(24px, 5vw, 36px); line-height: 1.2; color: var(--text);
 }
 .lp-section-sub { margin-top: 12px; font-size: 15px; line-height: 1.65; color: var(--text2); }
@@ -145,7 +145,7 @@
   border: 1px solid rgba(233, 69, 96, .26);
   display: flex; flex-direction: column; gap: 18px; align-items: center; text-align: center;
 }
-.lp-cta-title { font-family: 'Playfair Display', serif; font-size: clamp(20px, 4vw, 27px); font-weight: 700; color: var(--text); }
+.lp-cta-title { font-size: clamp(20px, 4vw, 27px); font-weight: 700; color: var(--text); }
 .lp-cta-text  { margin-top: 7px; font-size: 14.5px; color: var(--text2); }
 
 /* ── SSS (accordion) ──────────────────────────────────────── */
