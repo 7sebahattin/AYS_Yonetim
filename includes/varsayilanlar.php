@@ -29,7 +29,7 @@ defined('EPOSTA_GONDEREN_AD') || define('EPOSTA_GONDEREN_AD', 'AYS — Apartman 
 // E-postalardaki bağlantılar bununla kurulur. HTTP_HOST kullanılmaz:
 // host başlığı istemci tarafından değiştirilebildiği için sıfırlama
 // bağlantısı saldırganın alan adına yönlendirilebilirdi.
-defined('SITE_ADRESI')        || define('SITE_ADRESI', 'https://ays.derspros.com.tr');
+defined('SITE_ADRESI')        || define('SITE_ADRESI', 'https://ays.scai.tr');
 
 // ─── Şema göçü (migration) ──────────────────────────────────
 // Web üzerinden göç çalıştırmak için gereken anahtar. Boşsa web
