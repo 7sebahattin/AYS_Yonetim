@@ -110,11 +110,13 @@ include 'includes/header.php';
 ?>
 
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
-  <span class="muted"><?= count($daireler) ?> daire kayıtlı</span>
+  <span class="muted" id="daire-sayac" data-sonek=" daire kayıtlı"><?= count($daireler) ?> daire kayıtlı</span>
   <button onclick="document.getElementById('modal-ekle').style.display='flex'" class="btn btn-primary">
     + Yeni Daire Ekle
   </button>
 </div>
+
+<?php blok_sekmeleri($bloklar, $daireler, '#daire-liste', '#daire-sayac'); ?>
 
 <div class="card p0">
   <div class="table-wrap">
@@ -126,9 +128,9 @@ include 'includes/header.php';
         <th>E-posta</th><th>Aidat</th><th>Durum</th><th>İşlem</th>
       </tr>
     </thead>
-    <tbody>
+    <tbody id="daire-liste">
     <?php foreach ($daireler as $d): ?>
-      <tr style="cursor:pointer" onclick="window.location='/daire_detay.php?id=<?= $d['id'] ?>'">
+      <tr data-blok="<?= (int)$d['blok_id'] ?>" style="cursor:pointer" onclick="window.location='/daire_detay.php?id=<?= $d['id'] ?>'">
         <td><strong class="daire-badge">#<?= e($d['daire_no']) ?></strong></td>
         <?php if ($blok_goster): ?>
         <td><?= isset($blok_adlari[$d['blok_id']]) ? e_buyuk($blok_adlari[$d['blok_id']]) : '—' ?></td>

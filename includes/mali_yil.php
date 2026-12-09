@@ -104,13 +104,14 @@ function yillik_ozet(int $site_id, int $yil): array
 
     // Daire bazlı borç: ödenmemiş dönemlerin toplamı
     $st = $db->prepare("
-        SELECT d.id, d.daire_no, d.sakin_adi,
+        SELECT d.id, d.daire_no, d.sakin_adi, b.ad AS blok_adi,
                COALESCE(SUM(CASE WHEN a.durum <> 'odendi' THEN a.tutar ELSE 0 END),0) AS borc,
                COUNT(CASE WHEN a.durum <> 'odendi' THEN 1 END) AS borclu_donem_sayisi
         FROM daireler d
         LEFT JOIN aidatlar a ON a.daire_id = d.id AND a.donem BETWEEN ? AND ?
+        LEFT JOIN bloklar b ON b.id = d.blok_id
         WHERE d.site_id = ?
-        GROUP BY d.id, d.daire_no, d.sakin_adi
+        GROUP BY d.id, d.daire_no, d.sakin_adi, b.ad
         HAVING borc > 0
         ORDER BY borc DESC
     ");

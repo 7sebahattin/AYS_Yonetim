@@ -113,7 +113,7 @@ $filtre = $_GET['filtre'] ?? 'tumu';
 $hizli_daire_id = (int)($_GET['odeme'] ?? 0); // daire ID'si (daire no blok başına tekrar edebilir)
 
 $stmt = $db->prepare("
-    SELECT d.id AS daire_id, d.daire_no, d.sakin_adi, d.aylik_aidat, b.ad AS blok_adi,
+    SELECT d.id AS daire_id, d.blok_id, d.daire_no, d.sakin_adi, d.aylik_aidat, b.ad AS blok_adi,
            a.id AS aidat_id, a.tutar, a.durum, a.odeme_tarihi, a.dekont_no, a.notlar
     FROM daireler d
     LEFT JOIN aidatlar a ON a.daire_id = d.id AND a.donem = ?
@@ -148,6 +148,8 @@ if (gider_fisi_semasi_hazir_mi()) {
         foreach ($stmt->fetchAll() as $r) $fis_sayilari[(int)$r['hedef_id']] = (int)$r['say'];
     }
 }
+
+$bloklar = site_bloklari($kullanici['site_id']);
 
 $duzenle_daire = null;
 $duzenle_ekler = [];
@@ -227,6 +229,8 @@ include 'includes/header.php';
   <span>Dönem: <strong><?= e(donem_adi($donem)) ?></strong></span>
 </div>
 
+<?php blok_sekmeleri($bloklar, $liste, '#aidat-liste'); ?>
+
 <div class="card p0">
   <div class="table-wrap">
   <table class="table">
@@ -236,11 +240,11 @@ include 'includes/header.php';
         <th>Ödeme Tarihi</th><th>Dekont</th><th>Durum</th><th>İşlem</th>
       </tr>
     </thead>
-    <tbody>
+    <tbody id="aidat-liste">
     <?php foreach ($liste as $r): ?>
     <?php $durum = $r['durum'] ?? 'bekliyor'; ?>
-    <tr>
-      <td><strong class="daire-badge"><?= $r['blok_adi'] ? e_buyuk($r['blok_adi']) . ' ' : '' ?>#<?= e($r['daire_no']) ?></strong></td>
+    <tr data-blok="<?= (int)$r['blok_id'] ?>">
+      <td><strong class="daire-badge"><?= daire_etiketi($r['blok_adi'], $r['daire_no']) ?></strong></td>
       <td><?= $r['sakin_adi'] ? e_buyuk($r['sakin_adi']) : '—' ?></td>
       <td><?= para((float)($r['tutar'] ?? $r['aylik_aidat'])) ?></td>
       <td><?= tarih_format($r['odeme_tarihi'] ?? '') ?></td>

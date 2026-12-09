@@ -153,14 +153,14 @@ function print_aidat_table(array $daireler): string {
         
         $rows .= sprintf(
             '<tr>
-                <td class="text-center"><strong>#%s</strong></td>
+                <td class="text-center"><strong>%s</strong></td>
                 <td>%s</td>
                 <td class="text-center">%s</td>
                 <td class="text-center">%s</td>
                 <td class="text-center"><span class="%s" style="padding:2px 5px; font-size:7.5pt;">%s</span></td>
                 <td class="text-right"><strong>%s</strong></td>
             </tr>',
-            e($d['daire_no']),
+            daire_etiketi($d['blok_adi'] ?? null, $d['daire_no']),
             $d['sakin_adi'] ? e_buyuk($d['sakin_adi']) : '—',
             $d['dekont_no'] ? e_buyuk($d['dekont_no']) : '—',
             tarih_format($d['odeme_tarihi'] ?? ''),
@@ -342,10 +342,10 @@ function print_bilanco_borc_table(array $borclu_daireler, float $toplam_borc): s
     $rows = '';
     foreach ($borclu_daireler as $b) {
         $rows .= sprintf(
-            '<tr><td class="text-center"><strong>#%s</strong></td><td>%s</td>'
+            '<tr><td class="text-center"><strong>%s</strong></td><td>%s</td>'
           . '<td class="text-center">%s ay</td>'
           . '<td class="text-right text-danger"><strong>%s</strong></td></tr>',
-            e($b['daire_no']), $b['sakin_adi'] ? e_buyuk($b['sakin_adi']) : '—',
+            daire_etiketi($b['blok_adi'] ?? null, $b['daire_no']), $b['sakin_adi'] ? e_buyuk($b['sakin_adi']) : '—',
             (int)$b['borclu_donem_sayisi'], para((float)$b['borc'])
         );
     }

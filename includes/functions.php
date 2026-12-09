@@ -359,6 +359,84 @@ function gecerli_blok_id(int $site_id, mixed $istenen): ?int {
     return $st->fetch() ? $istenen : null;
 }
 
+// Daire etiketi: blok varsa "A BLOK #1", yoksa "#1". Aynı numaralı
+// daireler farklı bloklarda bulunabildiği için numara tek başına belirsizdir.
+function daire_etiketi(mixed $blok_adi, mixed $daire_no): string {
+    $no = '#' . e($daire_no);
+    return ($blok_adi !== null && $blok_adi !== '') ? e_buyuk($blok_adi) . ' ' . $no : $no;
+}
+
+// Blok sekme çubuğu: site birden fazla blok içeriyorsa "Tümü / A Blok /
+// B Blok …" süzme düğmelerini çizer (tek bloklu sitede hiçbir şey çizmez).
+// Süzme tarayıcıda yapılır; $hedef CSS seçicisindeki <tbody> içinde
+// data-blok="<blok_id>" taşıyan (bloksuz için 0) <tr>'ler gizlenir/gösterilir.
+// $satirlar yalnızca sekme sayılarını hesaplamak içindir ('blok_id' alanı).
+// $sayac, varsa güncellenecek öğenin seçicisidir (data-sonek ile birlikte).
+function blok_sekmeleri(array $bloklar, array $satirlar, string $hedef, string $sayac = ''): void {
+    if (count($bloklar) < 2) return;
+
+    $adet = [];
+    foreach ($satirlar as $r) {
+        $k = (int)($r['blok_id'] ?? 0);
+        $adet[$k] = ($adet[$k] ?? 0) + 1;
+    }
+    $sekmeler = [['tumu', 'Tümü', count($satirlar)]];
+    foreach ($bloklar as $b) {
+        $sekmeler[] = [(string)(int)$b['id'], e_buyuk($b['ad']), $adet[(int)$b['id']] ?? 0];
+    }
+    if (!empty($adet[0])) $sekmeler[] = ['0', 'Bloksuz', $adet[0]];
+
+    echo '<div class="blok-sekmeleri no-print" role="tablist" data-hedef="' . e($hedef) . '"'
+       . ($sayac !== '' ? ' data-sayac="' . e($sayac) . '"' : '') . '>';
+    foreach ($sekmeler as [$deger, $etiket, $say]) {
+        echo '<button type="button" class="filter-tab" role="tab" data-filtre="' . e($deger) . '">'
+           . $etiket . ' <span class="blok-sekme-say">' . (int)$say . '</span></button>';
+    }
+    echo '</div>';
+
+    static $betik_yazildi = false;
+    if ($betik_yazildi) return;
+    $betik_yazildi = true;
+    echo <<<'HTML'
+<script>
+// Sekme çubuğu tablodan ÖNCE çizildiği için süzme sayfa yüklenince bağlanır.
+document.addEventListener('DOMContentLoaded', function () {
+document.querySelectorAll('.blok-sekmeleri').forEach(function (bar) {
+  var hedef = document.querySelector(bar.dataset.hedef);
+  if (!hedef) return;
+  var sayac = bar.dataset.sayac ? document.querySelector(bar.dataset.sayac) : null;
+  var anahtar = 'blokSekme:' + location.pathname + ':' + bar.dataset.hedef;
+  var dugmeler = Array.prototype.slice.call(bar.querySelectorAll('.filter-tab'));
+
+  function uygula(f) {
+    var say = 0;
+    hedef.querySelectorAll('tr[data-blok]').forEach(function (tr) {
+      var goster = f === 'tumu' || tr.dataset.blok === f;
+      tr.style.display = goster ? '' : 'none';
+      if (goster) say++;
+    });
+    dugmeler.forEach(function (d) {
+      var aktif = d.dataset.filtre === f;
+      d.classList.toggle('active', aktif);
+      d.setAttribute('aria-selected', aktif ? 'true' : 'false');
+    });
+    if (sayac) sayac.textContent = say + (sayac.dataset.sonek || '');
+    try { sessionStorage.setItem(anahtar, f); } catch (e) {}
+  }
+
+  dugmeler.forEach(function (d) {
+    d.addEventListener('click', function () { uygula(d.dataset.filtre); });
+  });
+  var kayitli = 'tumu';
+  try { kayitli = sessionStorage.getItem(anahtar) || 'tumu'; } catch (e) {}
+  if (!dugmeler.some(function (d) { return d.dataset.filtre === kayitli; })) kayitli = 'tumu';
+  uygula(kayitli);
+});
+});
+</script>
+HTML;
+}
+
 // ─── Çoklu apartman / rol / yetki yönetimi ──────────────────
 const SITE_ROLLERI = ['yonetici', 'muhasebe', 'denetci'];
 

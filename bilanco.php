@@ -258,7 +258,7 @@ include 'includes/header.php';
     <?php endif; ?>
     <?php foreach ($ozet['borclu_daireler'] as $b): ?>
       <tr>
-        <td><strong class="daire-badge">#<?= e($b['daire_no']) ?></strong></td>
+        <td><strong class="daire-badge"><?= daire_etiketi($b['blok_adi'], $b['daire_no']) ?></strong></td>
         <td><?= $b['sakin_adi'] ? e_buyuk($b['sakin_adi']) : '—' ?></td>
         <td class="muted"><?= (int)$b['borclu_donem_sayisi'] ?> ay</td>
         <td><strong style="color:#e74c3c"><?= para((float)$b['borc']) ?></strong></td>
