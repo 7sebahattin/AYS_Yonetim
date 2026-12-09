@@ -17,16 +17,18 @@ $trend_baslangic = $_GET['trend_baslangic'] ?? date('Y-m', strtotime($trend_biti
 // ─── VERİ ÇEK ────────────────────────────────────────────────
 // Daire + aidat detayları
 $stmt = $db->prepare("
-    SELECT d.daire_no, d.sakin_adi, d.telefon, d.eposta, d.aylik_aidat,
+    SELECT d.daire_no, d.blok_id, b.ad AS blok_adi, d.sakin_adi, d.telefon, d.eposta, d.aylik_aidat,
            a.id AS aidat_id, a.tutar AS odenen_tutar, a.durum,
            a.odeme_tarihi, a.dekont_no, a.notlar
     FROM daireler d
     LEFT JOIN aidatlar a ON a.daire_id = d.id AND a.donem = ?
+    LEFT JOIN bloklar b ON b.id = d.blok_id
     WHERE d.site_id = ?
-    ORDER BY d.daire_no
+    ORDER BY COALESCE(b.sira, 32767), b.ad, d.daire_no
 ");
 $stmt->execute([$donem, $kullanici['site_id']]);
 $daire_listesi = $stmt->fetchAll();
+$bloklar = site_bloklari($kullanici['site_id']);
 
 // Giderler
 $stmt = $db->prepare("SELECT * FROM giderler WHERE site_id=? AND donem=? ORDER BY tarih");
@@ -78,13 +80,14 @@ include 'includes/header.php';
         🖨 Yazdır
       </a>
     </div>
+    <?php blok_sekmeleri($bloklar, $daire_listesi, '#rapor-aidat-liste'); ?>
     <div class="table-wrap">
     <table class="table">
       <thead><tr><th>No</th><th>Sakin</th><th>Aidat</th><th>Ödeme Tarihi</th><th>Dekont</th><th>Durum</th></tr></thead>
-      <tbody>
+      <tbody id="rapor-aidat-liste">
       <?php foreach ($daire_listesi as $r): ?>
-      <tr>
-        <td><strong class="daire-badge">#<?= e($r['daire_no']) ?></strong></td>
+      <tr data-blok="<?= (int)$r['blok_id'] ?>">
+        <td><strong class="daire-badge"><?= daire_etiketi($r['blok_adi'], $r['daire_no']) ?></strong></td>
         <td><?= $r['sakin_adi'] ? e_buyuk($r['sakin_adi']) : '—' ?></td>
         <td><?= para((float)($r['odenen_tutar'] ?? $r['aylik_aidat'])) ?></td>
         <td><?= tarih_format($r['odeme_tarihi'] ?? '') ?></td>

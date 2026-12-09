@@ -1284,3 +1284,15 @@ body[data-theme="acik"] .duyuru-modal-check { color: #334155; }
 }
 
 
+
+/* ══ BLOK SEKMELERİ (daire listelerini bloğa göre süzer) ═══════
+   Liste uzadığında da erişilebilsin diye yukarıda yapışık kalır. */
+.blok-sekmeleri{position:sticky;top:var(--topbar-h);z-index:40;display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;
+  -webkit-overflow-scrolling:touch;background:var(--surface);padding:8px 0;margin:0 0 12px;scrollbar-width:none}
+.blok-sekmeleri::-webkit-scrollbar{display:none}
+.blok-sekmeleri .filter-tab{flex-shrink:0;gap:6px}
+.blok-sekme-say{font-size:11px;font-weight:700;opacity:.75;background:rgba(255,255,255,.08);border-radius:10px;padding:0 7px;line-height:18px}
+.blok-sekmeleri .filter-tab.active .blok-sekme-say{background:rgba(233,69,96,.22);opacity:1}
+.card > .blok-sekmeleri{padding:10px 14px;margin:0;border-bottom:1px solid var(--border)}
+@media(max-width:767px){.blok-sekmeleri{top:calc(var(--safe-top) + 56px)}}
+@media print{.blok-sekmeleri{display:none!important}}

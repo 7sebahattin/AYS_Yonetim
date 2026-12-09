@@ -140,7 +140,7 @@ include 'includes/header.php';
       <?php foreach ($bekleyenler as $b): ?>
       <div class="dashboard-list-row">
         <div class="dashboard-list-info">
-          <span class="daire-badge"><?= $b['blok_adi'] ? e_buyuk($b['blok_adi']) . ' ' : '' ?>#<?= e($b['daire_no']) ?></span>
+          <span class="daire-badge"><?= daire_etiketi($b['blok_adi'], $b['daire_no']) ?></span>
           <span class="dashboard-list-name"><?= $b['sakin_adi'] ? e_buyuk($b['sakin_adi']) : 'İSİMSİZ' ?></span>
         </div>
         <div class="dashboard-list-right">

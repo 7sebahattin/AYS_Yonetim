@@ -34,13 +34,14 @@ switch ($type) {
     case 'aidat':
     case 'full':
         $stmt = $db->prepare("
-            SELECT d.daire_no, d.sakin_adi, d.telefon, d.eposta, d.aylik_aidat,
+            SELECT d.daire_no, b.ad AS blok_adi, d.sakin_adi, d.telefon, d.eposta, d.aylik_aidat,
                    a.id AS aidat_id, a.tutar AS odenen_tutar, a.durum,
                    a.odeme_tarihi, a.dekont_no, a.notlar
             FROM daireler d
             LEFT JOIN aidatlar a ON a.daire_id = d.id AND a.donem = ?
+            LEFT JOIN bloklar b ON b.id = d.blok_id
             WHERE d.site_id = ?
-            ORDER BY d.daire_no
+            ORDER BY COALESCE(b.sira, 32767), b.ad, d.daire_no
         ");
         $stmt->execute([$donem, $kullanici['site_id']]);
         $data['aidatlar'] = $stmt->fetchAll();
