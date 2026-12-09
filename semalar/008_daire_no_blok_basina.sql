@@ -1,0 +1,23 @@
+-- ============================================================
+-- 008 — Daire numarası BLOK BAŞINA benzersiz olsun
+--
+-- SORUN: 003 göçü daireler tablosuna uq_site_daire (site_id, daire_no)
+-- koymuştu. Yani daire numarası tüm SİTE genelinde benzersizdi. Oysa
+-- A Blok'ta da B Blok'ta da "Daire 1" bulunması normaldir; B Blok'a
+-- "1" numaralı daire eklenmeye çalışılınca "Daire #1 zaten mevcut"
+-- hatası alınıyordu.
+--
+-- ÇÖZÜM: Benzersizlik (site_id, blok_id, daire_no) üçlüsüne taşınır.
+--
+-- SIRA ÖNEMLİ: uq_site_daire, fk_daire_site yabancı anahtarının
+-- indeksi olarak da kullanılıyor. Önce yeni indeks (site_id ile
+-- başlıyor, FK'yı o da karşılar) eklenir, sonra eskisi düşürülür;
+-- aksi halde "needed in a foreign key constraint" hatası alınır.
+--
+-- NOT: blok_id NULL olan (bloksuz) dairelerde MySQL/MariaDB benzersiz
+-- indeksi NULL'ları birbirinden farklı sayar; bu yüzden bloksuz daire
+-- tekrarı veritabanı yerine daireler.php'deki uygulama kontrolüyle
+-- engellenir.
+-- ============================================================
+ALTER TABLE daireler ADD UNIQUE KEY IF NOT EXISTS uq_site_blok_daire (site_id, blok_id, daire_no);
+ALTER TABLE daireler DROP INDEX IF EXISTS uq_site_daire

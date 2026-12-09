@@ -100,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($islem === 'ek_sil') {
         // Dekont listesinden tek bir eki kaldırır; aidat kaydının kendisine dokunmaz.
         ek_sil((int)$kullanici['site_id'], (int)($_POST['ek_id'] ?? 0));
-        header("Location: /aidatlar.php?donem=$donem&odeme=" . (int)($_POST['daire_no'] ?? 0));
+        header("Location: /aidatlar.php?donem=$donem&odeme=" . (int)($_POST['daire_id'] ?? 0));
         exit;
     }
 
@@ -110,15 +110,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // ─── VERİ ÇEK ────────────────────────────────────────────────
 $filtre = $_GET['filtre'] ?? 'tumu';
-$hizli_daire_no = (int)($_GET['odeme'] ?? 0);
+$hizli_daire_id = (int)($_GET['odeme'] ?? 0); // daire ID'si (daire no blok başına tekrar edebilir)
 
 $stmt = $db->prepare("
-    SELECT d.id AS daire_id, d.daire_no, d.sakin_adi, d.aylik_aidat,
+    SELECT d.id AS daire_id, d.daire_no, d.sakin_adi, d.aylik_aidat, b.ad AS blok_adi,
            a.id AS aidat_id, a.tutar, a.durum, a.odeme_tarihi, a.dekont_no, a.notlar
     FROM daireler d
     LEFT JOIN aidatlar a ON a.daire_id = d.id AND a.donem = ?
+    LEFT JOIN bloklar b ON b.id = d.blok_id
     WHERE d.site_id = ?
-    ORDER BY d.daire_no
+    ORDER BY COALESCE(b.sira, 32767), b.ad, d.daire_no
 ");
 $stmt->execute([$donem, $kullanici['site_id']]);
 $tum_daireler = $stmt->fetchAll();
@@ -150,9 +151,9 @@ if (gider_fisi_semasi_hazir_mi()) {
 
 $duzenle_daire = null;
 $duzenle_ekler = [];
-if ($hizli_daire_no) {
+if ($hizli_daire_id) {
     foreach ($tum_daireler as $r) {
-        if ($r['daire_no'] == $hizli_daire_no) { $duzenle_daire = $r; break; }
+        if ((int)$r['daire_id'] === $hizli_daire_id) { $duzenle_daire = $r; break; }
     }
     if ($duzenle_daire && $duzenle_daire['aidat_id'] && gider_fisi_semasi_hazir_mi()) {
         $duzenle_ekler = ekleri_getir((int)$kullanici['site_id'], 'aidat', (int)$duzenle_daire['aidat_id']);
@@ -239,14 +240,14 @@ include 'includes/header.php';
     <?php foreach ($liste as $r): ?>
     <?php $durum = $r['durum'] ?? 'bekliyor'; ?>
     <tr>
-      <td><strong class="daire-badge">#<?= e($r['daire_no']) ?></strong></td>
+      <td><strong class="daire-badge"><?= $r['blok_adi'] ? e_buyuk($r['blok_adi']) . ' ' : '' ?>#<?= e($r['daire_no']) ?></strong></td>
       <td><?= $r['sakin_adi'] ? e_buyuk($r['sakin_adi']) : '—' ?></td>
       <td><?= para((float)($r['tutar'] ?? $r['aylik_aidat'])) ?></td>
       <td><?= tarih_format($r['odeme_tarihi'] ?? '') ?></td>
       <td>
         <?= $r['dekont_no'] ? e_buyuk($r['dekont_no']) : '—' ?>
         <?php if ($r['aidat_id'] && !empty($fis_sayilari[$r['aidat_id']])): ?>
-          <a href="?donem=<?= e($donem) ?>&odeme=<?= e($r['daire_no']) ?>" class="fis-rozeti" title="Dekont/makbuz eklendi">
+          <a href="?donem=<?= e($donem) ?>&odeme=<?= (int)$r['daire_id'] ?>" class="fis-rozeti" title="Dekont/makbuz eklendi">
             📎 <?= (int)$fis_sayilari[$r['aidat_id']] ?>
           </a>
         <?php endif; ?>
@@ -257,7 +258,7 @@ include 'includes/header.php';
         </span>
       </td>
       <td>
-        <a href="?donem=<?= e($donem) ?>&odeme=<?= e($r['daire_no']) ?>"
+        <a href="?donem=<?= e($donem) ?>&odeme=<?= (int)$r['daire_id'] ?>"
            class="btn btn-sm <?= $durum === 'odendi' ? 'btn-ghost' : 'btn-success' ?>">
           <?= $durum === 'odendi' ? '✎ Düzenle' : '✓ Ödendi' ?>
         </a>
@@ -299,7 +300,7 @@ $modal_display = $modal_daire ? 'flex' : 'none';
             <?php foreach ($tum_daireler as $d): ?>
             <option value="<?= $d['daire_id'] ?>"
               <?= ($modal_daire && $modal_daire['daire_id'] == $d['daire_id']) ? 'selected' : '' ?>>
-              Daire #<?= e($d['daire_no']) ?><?= $d['sakin_adi'] ? ' — '.e_buyuk($d['sakin_adi']) : '' ?>
+              <?= $d['blok_adi'] ? e_buyuk($d['blok_adi']) . ' — ' : '' ?>Daire #<?= e($d['daire_no']) ?><?= $d['sakin_adi'] ? ' — '.e_buyuk($d['sakin_adi']) : '' ?>
             </option>
             <?php endforeach; ?>
           </select>
@@ -362,7 +363,7 @@ $modal_display = $modal_daire ? 'flex' : 'none';
               <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
               <input type="hidden" name="islem" value="ek_sil">
               <input type="hidden" name="ek_id" value="<?= (int)$ek['id'] ?>">
-              <input type="hidden" name="daire_no" value="<?= (int)$modal_daire['daire_no'] ?>">
+              <input type="hidden" name="daire_id" value="<?= (int)$modal_daire['daire_id'] ?>">
               <button type="submit" class="btn btn-sm btn-danger" data-confirm="Bu dekont silinsin mi?">✕</button>
             </form>
           </li>
@@ -374,4 +375,4 @@ $modal_display = $modal_daire ? 'flex' : 'none';
   </div>
 </div>
 
-<?php include 'includes/footer.php'; ?>
+<?php include 'includes/footer.php'; ?>

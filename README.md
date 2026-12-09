@@ -263,6 +263,11 @@ Aynı göç `uq_kullanici_daire` benzersizlik kısıtını da kaldırıp yerine
 `uq_site_daire (site_id, daire_no)` koyar — yani aynı kullanıcı iki farklı sitede
 "Daire 1"e sahip olabilir, ki eski kısıt altında bu mümkün değildi.
 
+Göç 008 bunu bir adım daha ilerletir: daire numarası **blok başına** benzersizdir
+(`uq_site_blok_daire (site_id, blok_id, daire_no)`), böylece A Blok'ta da B Blok'ta
+da "Daire 1" olabilir. Aidat/dashboard bağlantıları da daire no yerine daire id'si
+kullanır.
+
 ### Aktif site seçimi (güvenlik kontrolü)
 
 Oturumdaki aktif site `$_SESSION['aktif_site_id']` içinde tutulur, ancak bu değer

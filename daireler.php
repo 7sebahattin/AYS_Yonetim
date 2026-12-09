@@ -41,10 +41,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $aylik_aidat = max(0, (float)str_replace(',', '.', $_POST['aylik_aidat'] ?? 500));
         $blok_id     = gecerli_blok_id($kullanici['site_id'], $_POST['blok_id'] ?? null);
 
-        $stmt = $db->prepare("SELECT id FROM daireler WHERE site_id=? AND daire_no=?");
-        $stmt->execute([$kullanici['site_id'], $daire_no]);
+        // Daire no BLOK BAŞINA benzersizdir (A Blok 1 ile B Blok 1 ayrı daireler).
+        // <=> NULL-güvenli eşitlik: bloksuz daireler de kendi aralarında kontrol edilir.
+        $stmt = $db->prepare("SELECT id FROM daireler WHERE site_id=? AND blok_id <=> ? AND daire_no=?");
+        $stmt->execute([$kullanici['site_id'], $blok_id, $daire_no]);
         if ($stmt->fetch()) {
-            flash("Daire #$daire_no zaten mevcut.", 'hata');
+            $blok_etiket = '';
+            if ($blok_id !== null) {
+                foreach (site_bloklari($kullanici['site_id']) as $b) {
+                    if ((int)$b['id'] === $blok_id) { $blok_etiket = ' (' . $b['ad'] . ')'; break; }
+                }
+            }
+            flash("Daire #$daire_no{$blok_etiket} zaten mevcut.", 'hata');
         } else {
             $db->prepare("INSERT INTO daireler (site_id, blok_id, daire_no, kat, sakin_adi, telefon, eposta, aylik_aidat, notlar)
                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
@@ -76,8 +84,9 @@ $stmt = $db->prepare("
            a.tutar AS odenen_tutar
     FROM daireler d
     LEFT JOIN aidatlar a ON a.daire_id = d.id AND a.donem = ?
+    LEFT JOIN bloklar b ON b.id = d.blok_id
     WHERE d.site_id = ?
-    ORDER BY d.daire_no
+    ORDER BY COALESCE(b.sira, 32767), b.ad, d.daire_no
 ");
 $stmt->execute([$donem, $kullanici['site_id']]);
 $daireler = $stmt->fetchAll();

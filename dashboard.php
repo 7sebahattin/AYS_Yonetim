@@ -23,13 +23,14 @@ $max_trend = max(array_column($trend_data, 'tutar') ?: [1]);
 
 // Ödeme bekleyen daireler
 $stmt = $db->prepare("
-    SELECT d.daire_no, d.sakin_adi, d.aylik_aidat,
+    SELECT d.id AS daire_id, d.daire_no, d.sakin_adi, d.aylik_aidat, b.ad AS blok_adi,
            COALESCE(a.durum,'bekliyor') as durum
     FROM daireler d
     LEFT JOIN aidatlar a ON a.daire_id = d.id AND a.donem = ?
+    LEFT JOIN bloklar b ON b.id = d.blok_id
     WHERE d.site_id = ?
       AND (a.durum IS NULL OR a.durum <> 'odendi')
-    ORDER BY d.daire_no
+    ORDER BY COALESCE(b.sira, 32767), b.ad, d.daire_no
     LIMIT 8
 ");
 $stmt->execute([$donem, $kullanici['site_id']]);
@@ -139,12 +140,12 @@ include 'includes/header.php';
       <?php foreach ($bekleyenler as $b): ?>
       <div class="dashboard-list-row">
         <div class="dashboard-list-info">
-          <span class="daire-badge">#<?= e($b['daire_no']) ?></span>
+          <span class="daire-badge"><?= $b['blok_adi'] ? e_buyuk($b['blok_adi']) . ' ' : '' ?>#<?= e($b['daire_no']) ?></span>
           <span class="dashboard-list-name"><?= $b['sakin_adi'] ? e_buyuk($b['sakin_adi']) : 'İSİMSİZ' ?></span>
         </div>
         <div class="dashboard-list-right">
           <span class="dashboard-list-amount"><?= para($b['aylik_aidat']) ?></span>
-          <a href="/aidatlar.php?odeme=<?= (int)$b['daire_no'] ?>&donem=<?= e($donem) ?>" 
+          <a href="/aidatlar.php?odeme=<?= (int)$b['daire_id'] ?>&donem=<?= e($donem) ?>" 
              class="btn btn-xs btn-success">Ödendi</a>
         </div>
       </div>
