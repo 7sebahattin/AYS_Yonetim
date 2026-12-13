@@ -248,7 +248,7 @@ include 'includes/header.php';
         <?php endif; ?>
         <div class="form-group">
           <label>Sakin Adı</label>
-          <input type="text" name="sakin_adi" class="input buyuk" value=""<?= e($duzenle['sakin_adi']) ?>" placeholder="Ad Soyad">
+          <input type="text" name="sakin_adi" class="input buyuk" value="<?= e($duzenle['sakin_adi']) ?>" placeholder="Ad Soyad">
         </div>
         <div class="form-group">
           <label>Kat</label>
