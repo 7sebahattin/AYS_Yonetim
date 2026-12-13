@@ -268,6 +268,13 @@ Göç 008 bunu bir adım daha ilerletir: daire numarası **blok başına** benze
 da "Daire 1" olabilir. Aidat/dashboard bağlantıları da daire no yerine daire id'si
 kullanır.
 
+Göç 009 daire numarasını **serbest metne** çevirir (`VARCHAR(20)`: `1`, `-1`, `Z1`,
+`B-1`, `2-D`) ve isteğe bağlı bir **daire tipi** ekler (normal / dubleks / ters dubleks /
+dükkân; yalnızca rozet, aidatı etkilemez). Bodrum daire için kat alanına `-1` yazılır
+(listede "Bodrum (-1. Kat)" görünür). Listeler doğal sıralanır: `-1, 1, 2, 2-D, 3, 10, B-1, Z1`.
+Göç uygulanmadan deploy edilirse uygulama eski, yalnızca-sayı davranışına düşer
+(`daire_esnek_no_hazir_mi()`).
+
 ### Aktif site seçimi (güvenlik kontrolü)
 
 Oturumdaki aktif site `$_SESSION['aktif_site_id']` içinde tutulur, ancak bu değer

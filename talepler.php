@@ -209,7 +209,9 @@ $sayaclar = array_column($st->fetchAll(), 'adet', 'durum');
 $acik_toplam = array_sum(array_intersect_key($sayaclar, array_flip(['acik','islemde','beklemede'])));
 
 $bloklar  = site_bloklari($site_id);
-$st = $db->prepare("SELECT id, daire_no, sakin_adi FROM daireler WHERE site_id=? ORDER BY CAST(daire_no AS UNSIGNED), daire_no");
+$st = $db->prepare("SELECT d.id, d.daire_no, d.sakin_adi, b.ad AS blok_adi
+                    FROM daireler d LEFT JOIN bloklar b ON b.id = d.blok_id
+                    WHERE d.site_id=? ORDER BY COALESCE(b.sira, 32767), b.ad, " . daire_sirala_sql('d'));
 $st->execute([$site_id]);
 $daireler = $st->fetchAll();
 $st = $db->prepare("SELECT id, ad_soyad, gorev FROM personel WHERE site_id=? AND durum='aktif' ORDER BY ad_soyad");
@@ -365,7 +367,7 @@ include 'includes/header.php';
           <select name="daire_id" class="input">
             <option value="">— Ortak alan —</option>
             <?php foreach ($daireler as $d): ?>
-              <option value="<?= (int)$d['id'] ?>">Daire <?= e($d['daire_no']) ?>
+              <option value="<?= (int)$d['id'] ?>">Daire <?= daire_etiketi($d['blok_adi'], $d['daire_no']) ?>
                 <?= $d['sakin_adi'] ? '— ' . e(turkce_buyuk($d['sakin_adi'])) : '' ?></option>
             <?php endforeach; ?>
           </select>
@@ -594,7 +596,7 @@ include 'includes/header.php';
             <option value="">— Ortak alan —</option>
             <?php foreach ($daireler as $d): ?>
               <option value="<?= (int)$d['id'] ?>" <?= (int)$detay['daire_id']===(int)$d['id']?'selected':'' ?>>
-                Daire <?= e($d['daire_no']) ?></option>
+                Daire <?= daire_etiketi($d['blok_adi'], $d['daire_no']) ?></option>
             <?php endforeach; ?>
           </select>
         </div>

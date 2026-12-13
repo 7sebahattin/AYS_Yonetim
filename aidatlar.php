@@ -119,7 +119,7 @@ $stmt = $db->prepare("
     LEFT JOIN aidatlar a ON a.daire_id = d.id AND a.donem = ?
     LEFT JOIN bloklar b ON b.id = d.blok_id
     WHERE d.site_id = ?
-    ORDER BY COALESCE(b.sira, 32767), b.ad, d.daire_no
+    ORDER BY COALESCE(b.sira, 32767), b.ad, " . daire_sirala_sql('d') . "
 ");
 $stmt->execute([$donem, $kullanici['site_id']]);
 $tum_daireler = $stmt->fetchAll();

@@ -366,6 +366,69 @@ function daire_etiketi(mixed $blok_adi, mixed $daire_no): string {
     return ($blok_adi !== null && $blok_adi !== '') ? e_buyuk($blok_adi) . ' ' . $no : $no;
 }
 
+// ─── Daire numarası / tipi / kat ────────────────────────────
+// Göç 009 uygulanmış mı? (daire_no serbest metin + tip sütunu.) Göçten
+// önce deploy edilirse uygulama eski, yalnızca-sayı davranışına düşer.
+function daire_esnek_no_hazir_mi(): bool {
+    static $hazir = null;
+    if ($hazir !== null) return $hazir;
+    try {
+        db()->query("SELECT tip FROM daireler LIMIT 0");
+        $hazir = true;
+    } catch (Throwable $ex) {
+        $hazir = false;
+    }
+    return $hazir;
+}
+
+const DAIRE_TIPLERI = [
+    'normal'       => 'Normal',
+    'dubleks'      => 'Dubleks',
+    'ters_dubleks' => 'Ters dubleks',
+    'dukkan'       => 'Dükkân',
+];
+
+// Formdan gelen daire tipini doğrular; geçersizse 'normal'.
+function gecerli_daire_tipi(mixed $tip): string {
+    $tip = (string)$tip;
+    return array_key_exists($tip, DAIRE_TIPLERI) ? $tip : 'normal';
+}
+
+// Daire numarasını temizler/doğrular. Geçersizse null döner.
+// Serbest metin: 1, 12, -1, Z1, B-1, 5/A … (en çok 20 karakter, büyük harfe çevrilir).
+function daire_no_temizle(mixed $girdi): ?string {
+    $no = buyuk(trim((string)$girdi));
+    if (!daire_esnek_no_hazir_mi()) {
+        // Göç öncesi: sütun hâlâ sayı → yalnızca tam sayı kabul et.
+        return preg_match('/^[0-9]{1,9}$/', $no) ? (string)(int)$no : null;
+    }
+    return preg_match('/^-?[\p{L}\p{N}][\p{L}\p{N} .\/-]{0,18}$/u', $no) ? $no : null;
+}
+
+// Geçersiz daire numarası için kullanıcıya gösterilen mesaj.
+function daire_no_hata_mesaji(): string {
+    return daire_esnek_no_hazir_mi()
+        ? 'Geçersiz daire numarası. Harf, rakam, boşluk ve - . / kullanabilirsiniz (en çok 20 karakter).'
+        : 'Daire numarası yalnızca sayı olabilir (harfli/eksi numaralar için şema göçü 009 uygulanmalı).';
+}
+
+// Daire listelerinde doğal sıralama: sayıyla başlayan numaralar sayısal
+// sırayla (-1, 1, 2, 2-D, 3, 10), sayıyla başlamayanlar (B-1, Z1) sonda.
+function daire_sirala_sql(string $alias = 'd'): string {
+    $c = $alias !== '' ? $alias . '.daire_no' : 'daire_no';
+    return "($c REGEXP '^-?[0-9]') DESC, "
+         . "CASE WHEN $c REGEXP '^-?[0-9]' THEN CAST($c AS SIGNED) END, $c";
+}
+
+// Kat etiketi: -1 → "Bodrum (-1. Kat)", 0 → "Zemin", 3 → "3. Kat".
+function kat_etiketi(mixed $kat): string {
+    if ($kat === null || $kat === '') return '—';
+    $k = (int)$kat;
+    if ($k < 0) return 'Bodrum (' . $k . '. Kat)';
+    if ($k === 0) return 'Zemin';
+    return $k . '. Kat';
+}
+
 // Blok sekme çubuğu: site birden fazla blok içeriyorsa "Tümü / A Blok /
 // B Blok …" süzme düğmelerini çizer (tek bloklu sitede hiçbir şey çizmez).
 // Süzme tarayıcıda yapılır; $hedef CSS seçicisindeki <tbody> içinde

@@ -30,7 +30,7 @@ $stmt = $db->prepare("
     LEFT JOIN bloklar b ON b.id = d.blok_id
     WHERE d.site_id = ?
       AND (a.durum IS NULL OR a.durum <> 'odendi')
-    ORDER BY COALESCE(b.sira, 32767), b.ad, d.daire_no
+    ORDER BY COALESCE(b.sira, 32767), b.ad, " . daire_sirala_sql('d') . "
     LIMIT 8
 ");
 $stmt->execute([$donem, $kullanici['site_id']]);
