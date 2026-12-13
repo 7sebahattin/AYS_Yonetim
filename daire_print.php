@@ -60,7 +60,7 @@ echo print_controls();
             </tr>
             <tr>
                 <td style="background:#f8f9fa;font-weight:600">Kat:</td>
-                <td><?= $daire['kat'] !== null ? e($daire['kat'].'. Kat') : '—' ?></td>
+                <td><?= e(kat_etiketi($daire['kat'])) ?></td>
             </tr>
             <tr>
                 <td style="background:#f8f9fa;font-weight:600">Sakin Adı:</td>

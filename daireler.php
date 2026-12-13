@@ -26,26 +26,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $blok_id = gecerli_blok_id($kullanici['site_id'], $_POST['blok_id'] ?? null);
 
-        $stmt = $db->prepare("SELECT id FROM daireler WHERE id=? AND site_id=?");
+        $stmt = $db->prepare("SELECT id, daire_no FROM daireler WHERE id=? AND site_id=?");
         $stmt->execute([$id, $kullanici['site_id']]);
-        if ($stmt->fetch()) {
-            $db->prepare("UPDATE daireler SET sakin_adi=?, telefon=?, eposta=?, aylik_aidat=?, kat=?, notlar=?, blok_id=? WHERE id=? AND site_id=?")
-               ->execute([$sakin_adi, $telefon, $eposta, $aylik_aidat, $kat, $notlar, $blok_id, $id, $kullanici['site_id']]);
-            flash('Daire bilgileri kaydedildi.');
+        $mevcut = $stmt->fetch();
+        if ($mevcut) {
+            $alanlar = ['sakin_adi=?', 'telefon=?', 'eposta=?', 'aylik_aidat=?', 'kat=?', 'notlar=?', 'blok_id=?'];
+            $degerler = [$sakin_adi, $telefon, $eposta, $aylik_aidat, $kat, $notlar, $blok_id];
+            $hata = null;
+
+            // Göç 009 sonrası: daire no ve tip de düzenlenebilir.
+            if (daire_esnek_no_hazir_mi()) {
+                $daire_no = daire_no_temizle($_POST['daire_no'] ?? '');
+                if ($daire_no === null) {
+                    $hata = daire_no_hata_mesaji();
+                } else {
+                    // Başka bir dairede aynı blok + numara var mı? (kendisi hariç)
+                    $stmt = $db->prepare("SELECT id FROM daireler WHERE site_id=? AND blok_id <=> ? AND daire_no=? AND id<>?");
+                    $stmt->execute([$kullanici['site_id'], $blok_id, $daire_no, $id]);
+                    if ($stmt->fetch()) {
+                        $hata = "Daire #$daire_no bu blokta zaten mevcut.";
+                    } else {
+                        $alanlar[] = 'daire_no=?'; $degerler[] = $daire_no;
+                        $alanlar[] = 'tip=?';      $degerler[] = gecerli_daire_tipi($_POST['tip'] ?? 'normal');
+                    }
+                }
+            }
+
+            if ($hata !== null) {
+                flash($hata, 'hata');
+            } else {
+                array_push($degerler, $id, $kullanici['site_id']);
+                $db->prepare("UPDATE daireler SET " . implode(', ', $alanlar) . " WHERE id=? AND site_id=?")
+                   ->execute($degerler);
+                flash('Daire bilgileri kaydedildi.');
+            }
         }
     }
 
     // ── Yeni Daire Ekle ──────────────────────────────────────
     if ($islem === 'ekle') {
-        $daire_no    = (int)$_POST['daire_no'];
+        $daire_no    = daire_no_temizle($_POST['daire_no'] ?? '');
         $aylik_aidat = max(0, (float)str_replace(',', '.', $_POST['aylik_aidat'] ?? 500));
         $blok_id     = gecerli_blok_id($kullanici['site_id'], $_POST['blok_id'] ?? null);
 
         // Daire no BLOK BAŞINA benzersizdir (A Blok 1 ile B Blok 1 ayrı daireler).
         // <=> NULL-güvenli eşitlik: bloksuz daireler de kendi aralarında kontrol edilir.
-        $stmt = $db->prepare("SELECT id FROM daireler WHERE site_id=? AND blok_id <=> ? AND daire_no=?");
-        $stmt->execute([$kullanici['site_id'], $blok_id, $daire_no]);
-        if ($stmt->fetch()) {
+        if ($daire_no !== null) {
+            $stmt = $db->prepare("SELECT id FROM daireler WHERE site_id=? AND blok_id <=> ? AND daire_no=?");
+            $stmt->execute([$kullanici['site_id'], $blok_id, $daire_no]);
+            $var_mi = (bool)$stmt->fetch();
+        }
+        if ($daire_no === null) {
+            flash(daire_no_hata_mesaji(), 'hata');
+        } elseif ($var_mi) {
             $blok_etiket = '';
             if ($blok_id !== null) {
                 foreach (site_bloklari($kullanici['site_id']) as $b) {
@@ -54,12 +87,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             flash("Daire #$daire_no{$blok_etiket} zaten mevcut.", 'hata');
         } else {
-            $db->prepare("INSERT INTO daireler (site_id, blok_id, daire_no, kat, sakin_adi, telefon, eposta, aylik_aidat, notlar)
-                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-               ->execute([$kullanici['site_id'], $blok_id, $daire_no,
-                          ($_POST['kat'] ?? '') !== '' ? (int)$_POST['kat'] : null,
-                          buyuk($_POST['sakin_adi'] ?? ''), trim($_POST['telefon'] ?? ''),
-                          trim($_POST['eposta'] ?? ''), $aylik_aidat, buyuk($_POST['notlar'] ?? '')]);
+            $kolonlar = ['site_id', 'blok_id', 'daire_no', 'kat', 'sakin_adi', 'telefon', 'eposta', 'aylik_aidat', 'notlar'];
+            $degerler = [$kullanici['site_id'], $blok_id, $daire_no,
+                         ($_POST['kat'] ?? '') !== '' ? (int)$_POST['kat'] : null,
+                         buyuk($_POST['sakin_adi'] ?? ''), trim($_POST['telefon'] ?? ''),
+                         trim($_POST['eposta'] ?? ''), $aylik_aidat, buyuk($_POST['notlar'] ?? '')];
+            if (daire_esnek_no_hazir_mi()) {
+                $kolonlar[] = 'tip';
+                $degerler[] = gecerli_daire_tipi($_POST['tip'] ?? 'normal');
+            }
+            $db->prepare("INSERT INTO daireler (" . implode(', ', $kolonlar) . ") VALUES ("
+                         . implode(', ', array_fill(0, count($kolonlar), '?')) . ")")
+               ->execute($degerler);
             flash("Daire #$daire_no eklendi.");
         }
     }
@@ -86,10 +125,22 @@ $stmt = $db->prepare("
     LEFT JOIN aidatlar a ON a.daire_id = d.id AND a.donem = ?
     LEFT JOIN bloklar b ON b.id = d.blok_id
     WHERE d.site_id = ?
-    ORDER BY COALESCE(b.sira, 32767), b.ad, d.daire_no
+    ORDER BY COALESCE(b.sira, 32767), b.ad, " . daire_sirala_sql('d') . "
 ");
 $stmt->execute([$donem, $kullanici['site_id']]);
 $daireler = $stmt->fetchAll();
+
+// "Yeni daire" formunda her blok için sıradaki sayısal numara önerisi
+// (blokta en büyük sayısal numara + 1; elle değiştirilebilir).
+$sonraki_no = [];
+foreach ($daireler as $d) {
+    if (preg_match('/^[0-9]+$/', (string)$d['daire_no'])) {
+        $b = (int)$d['blok_id'];
+        $sonraki_no[$b] = max($sonraki_no[$b] ?? 0, (int)$d['daire_no']);
+    }
+}
+foreach ($sonraki_no as $b => $en_buyuk) $sonraki_no[$b] = $en_buyuk + 1;
+$esnek_no = daire_esnek_no_hazir_mi();
 
 $bloklar = site_bloklari($kullanici['site_id']);
 // Blok sütunu yalnızca birden fazla blok tanımlıysa gösterilir; tek
@@ -111,7 +162,7 @@ include 'includes/header.php';
 
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
   <span class="muted" id="daire-sayac" data-sonek=" daire kayıtlı"><?= count($daireler) ?> daire kayıtlı</span>
-  <button onclick="document.getElementById('modal-ekle').style.display='flex'" class="btn btn-primary">
+  <button onclick="yeniDaireAc()" class="btn btn-primary">
     + Yeni Daire Ekle
   </button>
 </div>
@@ -131,11 +182,14 @@ include 'includes/header.php';
     <tbody id="daire-liste">
     <?php foreach ($daireler as $d): ?>
       <tr data-blok="<?= (int)$d['blok_id'] ?>" style="cursor:pointer" onclick="window.location='/daire_detay.php?id=<?= $d['id'] ?>'">
-        <td><strong class="daire-badge">#<?= e($d['daire_no']) ?></strong></td>
+        <td><strong class="daire-badge">#<?= e($d['daire_no']) ?></strong>
+          <?php if (($d['tip'] ?? 'normal') !== 'normal'): ?>
+          <span class="badge badge-tip"><?= e(DAIRE_TIPLERI[$d['tip']] ?? $d['tip']) ?></span>
+          <?php endif; ?></td>
         <?php if ($blok_goster): ?>
         <td><?= isset($blok_adlari[$d['blok_id']]) ? e_buyuk($blok_adlari[$d['blok_id']]) : '—' ?></td>
         <?php endif; ?>
-        <td><?= $d['kat'] !== null ? e($d['kat'].'. Kat') : '—' ?></td>
+        <td><?= e(kat_etiketi($d['kat'])) ?></td>
         <td><?= $d['sakin_adi'] ? e_buyuk($d['sakin_adi']) : '<em class="muted">Boş</em>' ?></td>
         <td><?= e($d['telefon'] ?: '—') ?></td>
         <td><?= e($d['eposta'] ?: '—') ?></td>
@@ -153,7 +207,7 @@ include 'includes/header.php';
             <input type="hidden" name="islem" value="sil">
             <input type="hidden" name="id" value="<?= $d['id'] ?>">
             <button type="submit" class="btn btn-sm btn-danger"
-                    data-confirm="Daire #<?= $d['daire_no'] ?> silinsin mi? İlgili tüm aidat kayıtları da silinir!">
+                    data-confirm="Daire #<?= e($d['daire_no']) ?> silinsin mi? İlgili tüm aidat kayıtları da silinir!">
               ✕ Sil
             </button>
           </form>
@@ -177,13 +231,28 @@ include 'includes/header.php';
       <input type="hidden" name="islem" value="guncelle">
       <input type="hidden" name="id" value="<?= $duzenle['id'] ?>">
       <div class="form-grid">
+        <?php if ($esnek_no): ?>
+        <div class="form-group">
+          <label>Daire No <span class="req">*</span></label>
+          <input type="text" name="daire_no" class="input buyuk" required maxlength="20"
+                 value="<?= e($duzenle['daire_no']) ?>" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Daire Tipi</label>
+          <select name="tip" class="input">
+            <?php foreach (DAIRE_TIPLERI as $k => $v): ?>
+            <option value="<?= e($k) ?>" <?= ($duzenle['tip'] ?? 'normal') === $k ? 'selected' : '' ?>><?= e($v) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
         <div class="form-group">
           <label>Sakin Adı</label>
-          <input type="text" name="sakin_adi" class="input buyuk" value="<?= e($duzenle['sakin_adi']) ?>" placeholder="Ad Soyad">
+          <input type="text" name="sakin_adi" class="input buyuk" value=""<?= e($duzenle['sakin_adi']) ?>" placeholder="Ad Soyad">
         </div>
         <div class="form-group">
           <label>Kat</label>
-          <input type="number" name="kat" class="input" value="<?= e($duzenle['kat']) ?>" placeholder="1">
+          <input type="number" name="kat" class="input" value="<?= e($duzenle['kat']) ?>" placeholder="1 · bodrum için -1">
         </div>
         <?php if ($bloklar): ?>
         <div class="form-group">
@@ -236,12 +305,29 @@ include 'includes/header.php';
       <div class="form-grid">
         <div class="form-group">
           <label>Daire No <span class="req">*</span></label>
+          <?php if ($esnek_no): ?>
+          <input type="text" name="daire_no" id="yeni-daire-no" class="input buyuk" required maxlength="20"
+                 autocomplete="off" placeholder="1, 12, -1, Z1"
+                 data-oneriler='<?= e(json_encode($sonraki_no)) ?>'>
+          <small class="muted">Serbest yazılır: bodrum için -1, harfli numara için Z1 gibi.</small>
+          <?php else: ?>
           <input type="number" name="daire_no" class="input" required min="1" placeholder="1">
+          <?php endif; ?>
         </div>
         <div class="form-group">
           <label>Kat</label>
-          <input type="number" name="kat" class="input" placeholder="1">
+          <input type="number" name="kat" class="input" placeholder="1 · bodrum için -1">
         </div>
+        <?php if ($esnek_no): ?>
+        <div class="form-group">
+          <label>Daire Tipi</label>
+          <select name="tip" class="input">
+            <?php foreach (DAIRE_TIPLERI as $k => $v): ?>
+            <option value="<?= e($k) ?>"><?= e($v) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
         <?php if ($bloklar): ?>
         <div class="form-group">
           <label>Blok</label>
@@ -276,5 +362,28 @@ include 'includes/header.php';
     </form>
   </div>
 </div>
+
+<script>
+// "Yeni daire": seçili bloğun sıradaki numarasını önerir; kullanıcı kendisi
+// yazmaya başladıysa dokunmaz.
+var yeniNo = document.getElementById('yeni-daire-no');
+function onerilenNo() {
+  if (!yeniNo || yeniNo.dataset.elle === '1') return;
+  var sec = document.querySelector('#modal-ekle select[name="blok_id"]');
+  var oneriler = {};
+  try { oneriler = JSON.parse(yeniNo.dataset.oneriler || '{}'); } catch (e) {}
+  var blok = sec ? sec.value : '0';
+  yeniNo.value = oneriler[blok] || 1;
+}
+function yeniDaireAc() {
+  document.getElementById('modal-ekle').style.display = 'flex';
+  if (yeniNo) { yeniNo.dataset.elle = ''; onerilenNo(); yeniNo.focus(); yeniNo.select(); }
+}
+if (yeniNo) {
+  yeniNo.addEventListener('input', function () { yeniNo.dataset.elle = '1'; });
+  var blokSec = document.querySelector('#modal-ekle select[name="blok_id"]');
+  if (blokSec) blokSec.addEventListener('change', onerilenNo);
+}
+</script>
 
 <?php include 'includes/footer.php'; ?>

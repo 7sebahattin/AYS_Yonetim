@@ -1296,3 +1296,6 @@ body[data-theme="acik"] .duyuru-modal-check { color: #334155; }
 .card > .blok-sekmeleri{padding:10px 14px;margin:0;border-bottom:1px solid var(--border)}
 @media(max-width:767px){.blok-sekmeleri{top:calc(var(--safe-top) + 56px)}}
 @media print{.blok-sekmeleri{display:none!important}}
+
+/* Daire tipi rozeti (Dubleks, Ters dubleks, Dükkân) */
+.badge-tip{background:rgba(127,127,170,.2);color:var(--text2);margin-left:6px}
