@@ -211,7 +211,7 @@ $acik_toplam = array_sum(array_intersect_key($sayaclar, array_flip(['acik','isle
 $bloklar  = site_bloklari($site_id);
 $st = $db->prepare("SELECT d.id, d.daire_no, d.sakin_adi, b.ad AS blok_adi
                     FROM daireler d LEFT JOIN bloklar b ON b.id = d.blok_id
-                    WHERE d.site_id=? ORDER BY COALESCE(b.sira, 32767), b.ad, " . daire_sirala_sql('d'));
+                    WHERE d.site_id=? ORDER BY " . daire_liste_sirasi_sql());
 $st->execute([$site_id]);
 $daireler = $st->fetchAll();
 $st = $db->prepare("SELECT id, ad_soyad, gorev FROM personel WHERE site_id=? AND durum='aktif' ORDER BY ad_soyad");

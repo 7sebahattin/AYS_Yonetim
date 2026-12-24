@@ -24,7 +24,7 @@ $stmt = $db->prepare("
     LEFT JOIN aidatlar a ON a.daire_id = d.id AND a.donem = ?
     LEFT JOIN bloklar b ON b.id = d.blok_id
     WHERE d.site_id = ?
-    ORDER BY COALESCE(b.sira, 32767), b.ad, " . daire_sirala_sql('d') . "
+    ORDER BY " . daire_liste_sirasi_sql() . "
 ");
 $stmt->execute([$donem, $kullanici['site_id']]);
 $daire_listesi = $stmt->fetchAll();

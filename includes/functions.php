@@ -420,6 +420,13 @@ function daire_sirala_sql(string $alias = 'd'): string {
          . "CASE WHEN $c REGEXP '^-?[0-9]' THEN CAST($c AS SIGNED) END, $c";
 }
 
+// Daire listelerinin ortak sırası: ÖNCE daire numarası, aynı numara birden
+// çok blokta varsa blok sırası. Blok bazlı görünüm için blok sekmeleri var.
+// Sorguda `daireler d` ve `LEFT JOIN bloklar b` bulunmalıdır.
+function daire_liste_sirasi_sql(): string {
+    return daire_sirala_sql('d') . ', COALESCE(b.sira, 32767), b.ad';
+}
+
 // Kat etiketi: -1 → "Bodrum (-1. Kat)", 0 → "Zemin", 3 → "3. Kat".
 function kat_etiketi(mixed $kat): string {
     if ($kat === null || $kat === '') return '—';
